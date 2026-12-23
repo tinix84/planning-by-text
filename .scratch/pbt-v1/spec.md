@@ -7,7 +7,7 @@ Status: ready-for-agent
 A matrix engineering organisation plans people across many projects with two disconnected artefacts: a bottom-up spreadsheet of effort per activity and role, and a top-down list of who works on which project at what percentage. The list is written in three half-compatible notations (markdown bullets, Mermaid gantt, PlantUML gantt) and nobody checks it. As a result:
 
 - people are booked at 200–400% without anyone noticing;
-- project names drift (`4xLLC_DC_Charging` vs `TDP_4xLLC_DC_Charging`, `ePDU Stellantis` vs `ePDU_Stellantis`);
+- project names drift (`EXAMPLE_CHARGING` vs `EXAMPLE_CHARGING_VARIANT`, `Example Project` vs `Example_Project`);
 - invalid dates (`31.04.2024`) and mixed inclusive/exclusive ends make monthly totals wrong by a month;
 - nobody can answer "which roles are we short of in Q2?", because demand per role and supply per person never meet;
 - issue trackers such as Jira record tickets and logged hours, but none of them plans capacity.

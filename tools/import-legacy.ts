@@ -1,6 +1,6 @@
 // One-off importer: legacy resources.md (+ optional effort .xlsx) → plan files.
 // Keeps legacy mistakes visible (typos, invalid dates, unknown projects) so the first lint shows them.
-// usage: node tools/import-legacy.ts <resources.md> [effort.xlsx] -o <outdir> [--root OBC7B] [--window 2025-01..2025-12]
+// usage: node tools/import-legacy.ts <resources.md> [effort.xlsx] -o <outdir> [--root ROOT] [--window 2025-01..2025-12]
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import ExcelJS from "exceljs";
@@ -166,12 +166,12 @@ async function main(argv: string[]) {
   const flag = (n: string) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; };
   const [mdPath, xlsxPath] = pos;
   const outDir = flag("-o") ?? "plan";
-  if (!mdPath) { console.error("usage: node tools/import-legacy.ts <resources.md> [effort.xlsx] -o <outdir> [--root OBC7B] [--window 2025-01..2025-12]"); return 2; }
+  if (!mdPath) { console.error("usage: node tools/import-legacy.ts <resources.md> [effort.xlsx] -o <outdir> [--root ROOT] [--window 2025-01..2025-12]"); return 2; }
   mkdirSync(join(outDir, "teams"), { recursive: true });
   const r = convertResources(readFileSync(mdPath, "utf8"));
   let registry = r.registry;
   if (xlsxPath) {
-    const root = flag("--root") ?? "OBC7B";
+    const root = flag("--root") ?? "LEGACY";
     const window = flag("--window");
     registry += `\n# effort plan root (from ${xlsxPath.split(/[\\/]/).pop()})\nproject +${root} "Effort plan ${root}"${window ? " " + window : ""}\n`;
     mkdirSync(join(outDir, "projects"), { recursive: true });

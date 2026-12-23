@@ -15,7 +15,7 @@ A top-level node of the work tree (a customer project, a technology programme, a
 _Avoid_: project (when the tree level matters), program
 
 **Node**:
-Any element of the work tree, addressed by a dotted **path** such as `OBC7.NACS.flt_test`; a root is a node with no parent.
+Any element of the work tree, addressed by a dotted **path** such as `ALPHA.filter.test`; a root is a node with no parent.
 _Avoid_: item, element, WBS entry
 
 **Task**:

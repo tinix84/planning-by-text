@@ -119,7 +119,7 @@ npm test
 Migrating legacy data (`resources.md` allocation list + effort spreadsheet):
 
 ```sh
-node tools/import-legacy.ts resources.md effort.xlsx -o data/plan [--root OBC7B] [--window 2025-01..2025-12]
+node tools/import-legacy.ts resources.md effort.xlsx -o data/plan [--root ROOT] [--window 2025-01..2025-12]
 node src/cli.ts lint data/plan
 ```
 
