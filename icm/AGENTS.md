@@ -21,3 +21,4 @@ It follows the Interpretable Context Methodology (ICM, https://arxiv.org/abs/260
 - Stop at every checkpoint until the planner decides.
 - Everything under `output/` is git-ignored because it can hold real planning data. Never force-add it.
 - The rules of the method live in `docs/agents/planning-assistant.md`. The contracts point to its sections and do not repeat them.
+- When the `pbt_` MCP tools are connected and serve this repository, use them instead of the commands. In stage 06 a proposal then replaces the `proposed-<change>/` copy. Still write the comparison page with the command.
