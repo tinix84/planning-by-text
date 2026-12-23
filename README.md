@@ -127,6 +127,47 @@ The importer keeps legacy mistakes (typos, impossible dates, unknown projects) s
 
 New spreadsheet imports include one declaration per referenced role. This does not rewrite existing imported files.
 
+## From a brief to compared alternatives
+
+Before a plan exists, describe the outcome and the options in a `.brief` file. Ask your assistant (Claude Code, Codex) to follow `docs/agents/brief-to-alternatives.md`, or write the file yourself. The tool makes no model calls. It checks the file, does the arithmetic and gives each option a verdict.
+
+```
+brief KIOSK "September coffee kiosk"
+outcome "One operator serves fresh coffee through the morning rush"
+measure price "Equipment price" unit:CHF
+measure cups  "Cups served in 15 minutes" unit:cups
+measure cup_cost "Supplies per cup" unit:CHF
+measure total "Total cost" unit:CHF = price + cup_cost * cups_day * days
+must cap  price <= 1000 "Equipment within the cap" source "Brief"
+must rush cups  >= ?    "Serve the morning rush"          # open target: becomes a question
+prefer cheap min total "Low total cost" !1
+forecast cups_day 80
+assume days 100
+role OPS
+option BATCH "Batch brewer"
+value BATCH price 950 source "Quote of 3 May"
+value BATCH cup_cost 0.25 assumed "Supermarket price"
+value BATCH cups ? "Time a trial"
++BATCH.open  "Open"  ~0h ?OPS after:.trial                # steps are ordinary plan lines
++BATCH.trial "Trial" ~0.25h ?OPS
+```
+
+```sh
+node src/cli.ts compare examples/coffee/kiosk.brief
+node src/cli.ts compare examples/coffee/kiosk.brief --set cap=1200      # what-if; the file is unchanged
+node src/cli.ts compare examples/coffee/kiosk.brief -o alternatives.html
+```
+
+An option is infeasible when a sourced figure misses a mandatory condition. It is missing evidence when a figure or target is unknown or only assumed. A `must` without a measure is listed as not compared. Preferences rank the feasible options, `!1` first. Preferences of equal rank that disagree produce a shortlist and a question. `staff_h` is a built-in measure: the total effort of a route's steps. Formulas accept `+ - * /` and parentheses. Yes/no conditions use `unit:yes/no` with `= yes`.
+
+| Code | Meaning in a brief |
+|---|---|
+| E001 / E003 / E005 | syntax error, missing source or repeated name / unknown name / figure stated twice |
+| E006 / E007 | `after:` target missing in the route / steps or formulas that depend on each other |
+| W201 | the outcome names an option |
+| W202 | two options have the same steps, dependencies, roles and effort |
+| W203 / W204 | an option has no steps / more than one step that nothing depends on |
+
 ## Lint codes
 
 | Code | Meaning |

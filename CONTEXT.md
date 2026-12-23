@@ -30,6 +30,36 @@ _Avoid_: master data, config
 The date interval in which a node's work may happen; inherited from the parent unless narrowed.
 _Avoid_: duration, timeframe
 
+### Before the plan
+
+**Brief**:
+A desired outcome with its mandatory conditions, preferences, forecasts and options, kept in its own file outside the plan.
+_Avoid_: spec, request
+
+**Mandatory condition**:
+A limit or target that rules an option out when it is not met.
+_Avoid_: requirement, preference
+
+**Preference**:
+What decides between options that meet every mandatory condition.
+_Avoid_: goal, soft constraint
+
+**Forecast**:
+An expected quantity, such as daily sales. It is not a target.
+_Avoid_: target, assumption
+
+**Option**:
+One way to reach the outcome, with its figures and its route.
+_Avoid_: scenario (that is a what-if on the brief), solution
+
+**Route**:
+The steps of an option, linked backward from the outcome to the first action.
+_Avoid_: plan (nothing is planned until an option is selected)
+
+**Verdict**:
+Whether an option is feasible, infeasible, or missing evidence against the mandatory conditions.
+_Avoid_: score, rating
+
 ### Demand
 
 **Demand**:

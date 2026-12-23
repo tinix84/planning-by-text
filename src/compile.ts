@@ -70,6 +70,14 @@ function suggest(name: string, pool: Iterable<string>): string {
   return best && bd <= Math.max(3, Math.floor(name.length / 3)) ? ` — did you mean +${best}?` : "";
 }
 
+/** Resolve an after: reference: absolute, `.sibling` or `..uncle`. */
+export function resolveRef(from: string, ref: string): string {
+  const r = ref.replace(/^\+/, "");
+  if (r.startsWith("..")) { const segs = from.split("."); return [...segs.slice(0, -2), r.slice(2)].join("."); }
+  if (r.startsWith(".")) { const segs = from.split("."); return [...segs.slice(0, -1), r.slice(1)].join("."); }
+  return r;
+}
+
 export function statusFromFile(file: string): BookingStatus {
   const f = file.replace(/\\/g, "/");
   if (/(^|\/)teams\//.test(f)) return "confirmed";
@@ -227,12 +235,6 @@ export function compile(files: SourceFile[], opts: CompileOptions = {}): { model
   for (const root of model.roots) inherit(root);
 
   // 4. windows (inheritance + after:)
-  const resolveRef = (from: string, ref: string): string => {
-    const r = ref.replace(/^\+/, "");
-    if (r.startsWith("..")) { const segs = from.split("."); return [...segs.slice(0, -2), r.slice(2)].join("."); }
-    if (r.startsWith(".")) { const segs = from.split("."); return [...segs.slice(0, -1), r.slice(1)].join("."); }
-    return r;
-  };
   const state = new Map<string, "busy" | "done">();
   const bounds = new Map<string, { s?: number; e?: number }>();
   const computeWindow = (path: string): void => {
