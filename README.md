@@ -236,3 +236,4 @@ A `.slots` file holds clock times: `person @op role:OPS`, `resource BREWER`, `ho
 - `docs/adr/`: design decisions and their reasons
 - `.scratch/pbt-design/map.md`: design map, decisions and open questions
 - `.scratch/pbt-v1/`: v1 spec and tickets
+- `icm/`: staged workspace for running a planning job with an agent

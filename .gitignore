@@ -5,3 +5,5 @@ out/
 *.html
 *.xlsx
 !examples/**
+icm/stages/*/output/*
+!icm/stages/*/output/.gitkeep
