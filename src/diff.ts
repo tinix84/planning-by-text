@@ -5,7 +5,7 @@ import { parseFile, tokenize, type Diag } from "./parse.ts";
 
 type Line = { key: string; text: string; source?: string; path?: string; at: string };
 export type Change = { kind: "changed" | "added" | "removed"; key: string; from?: string; to?: string; source?: string };
-export type PlanDiff = { changes: Change[]; unchanged: number; broken: Diag[]; fixed: Diag[]; downstream: { path: string; state: string }[]; errors: boolean };
+export type PlanDiff = { changes: Change[]; unchanged: number; broken: Diag[]; fixed: Diag[]; downstream: { path: string; state: string }[]; errors: boolean }; // errors: the revision adds one; faults that were already there do not block it
 
 function lines(files: SourceFile[]): Map<string, Line> {
   const out = new Map<string, Line>();
@@ -54,5 +54,5 @@ export function diffPlans(before: SourceFile[], after: SourceFile[]): PlanDiff {
     const n = now.model.nodes.get(path)!;
     return { path, state: n.emptyWindow ? "blocked: no dates left between its predecessors and its own limit" : n.window ? `${fmt(n.window.s)}..${fmt(n.window.e)}` : "no complete dates" };
   });
-  return { changes, unchanged, broken, fixed, downstream, errors: now.diagnostics.some((d) => d.level === "error") };
+  return { changes, unchanged, broken, fixed, downstream, errors: broken.some((d) => d.level === "error") };
 }
