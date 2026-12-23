@@ -204,6 +204,38 @@ A `.slots` file holds clock times: `person @op role:OPS`, `resource BREWER`, `ho
 | W202 | two options have the same steps, dependencies, roles and effort |
 | W203 / W204 | an option has no steps / more than one step that nothing depends on |
 
+## Iterate on a plan with an AI assistant (MCP)
+
+`pbt mcp <folder>` lets an assistant work on the plan text in that folder over the [Model Context Protocol](https://modelcontextprotocol.io/docs/develop/connect-local-servers). You say what should change. The assistant proposes edits, shows which tasks and people they affect, and saves only after you approve ([ADR 0019](docs/adr/0019-edit-plans-over-mcp-through-proposals.md)).
+
+Run `npm install` in this folder first, then add the server. Replace both paths with your own, and use full paths.
+
+**Claude Desktop**: open Settings, Developer, Edit Config. Add this and restart the app.
+
+```json
+{
+  "mcpServers": {
+    "planning-by-text": {
+      "command": "node",
+      "args": ["C:\\path\\to\\planning-by-text\\src\\cli.ts", "mcp", "C:\\path\\to\\planning-by-text\\data"]
+    }
+  }
+}
+```
+
+**[Claude Code](https://code.claude.com/docs/en/mcp)** and **[Codex](https://learn.chatgpt.com/docs/extend/mcp)**:
+
+```sh
+claude mcp add --scope user planning-by-text -- node "C:\path\to\planning-by-text\src\cli.ts" mcp "C:\path\to\planning-by-text\data"
+codex mcp add planning-by-text -- node "C:\path\to\planning-by-text\src\cli.ts" mcp "C:\path\to\planning-by-text\data"
+```
+
+Then ask, for example: "Who is overbooked in March? Propose a way to fix it."
+
+- Reading and proposing never change your files. Keep `pbt_accept` on manual approval in your assistant.
+- Proposals, earlier file contents and reports are kept in a `.pbt` folder inside the served folder. To undo a saved proposal, copy its files back from `before`.
+- The server runs on your computer and opens no port. The text it reads does go to the provider of the assistant you use.
+
 ## Lint codes
 
 | Code | Meaning |
