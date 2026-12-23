@@ -168,6 +168,10 @@ _Avoid_: check (that is planned), evidence
 Actuals plus remaining effort, minus baseline effort.
 _Avoid_: deviation, overrun
 
+**Slack**:
+Working time between the end of a task's window and the start of the next task, or the end of its parent. A waiting time, such as a delivery, looks the same.
+_Avoid_: buffer, float
+
 **Suggestion**:
-A line the tool proposes (a booking or a narrower window) that only enters the plan when a person pastes it.
+A line the tool proposes (a booking or a changed window) that only enters the plan when a person pastes it.
 _Avoid_: auto-schedule, leveling result

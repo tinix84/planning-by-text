@@ -7,6 +7,7 @@ Planning by Text: a plain-text language and TypeScript tool for resource plannin
 - `node src/cli.ts lint <dir>`: parse and lint a plan folder
 - `node src/cli.ts report <dir> -o plan.html`: self-contained HTML report
 - `node src/cli.ts xlsx <dir> -o plan.xlsx`: spreadsheet export
+- `node src/cli.ts level <dir>`: suggest dates and bookings that fit; writes nothing
 - `node src/cli.ts compare <file.brief>`: compare the options in a brief
 - `node src/cli.ts -h`: all commands, including `estimate`, `draft`, `review`, `diff`, `slots`, `history`, `replay`, `pilot`
 - `node src/cli.ts mcp <folder>`: serve the folder to an AI assistant over MCP (stdio)

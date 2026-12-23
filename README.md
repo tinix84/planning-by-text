@@ -109,8 +109,17 @@ npm install
 node src/cli.ts lint   test/fixtures/basic            # exit 1 on errors
 node src/cli.ts report test/fixtures/basic -o plan.html
 node src/cli.ts xlsx   test/fixtures/basic -o plan.xlsx
+node src/cli.ts level  examples/matrix-rd --as-of 2027-01-01
 npm test
 ```
+
+`level` suggests how to make remaining work fit and writes nothing. It places tasks by priority (`!1` first, no mark last), then by the longest chain of work behind them. A task keeps its dates if booked and free hours cover it. Otherwise it gets the smallest change of dates that fits before the next task and the end of its parent. The output has:
+
+- changed task lines, with a note when a move uses time before a later task, which may have been a waiting time
+- booking lines with `status:requested`, in steps of 5%, for people who have the role and are not below the task's qualification profile
+- work that does not fit, people booked above capacity, and work left out
+
+Suggestions belong together, because each task is placed after the ones before it. Started work moves only if it states its progress with `left:` or `done:`. The result is one workable proposal and may not be the best one.
 
 Migrating legacy data (`resources.md` allocation list + effort spreadsheet):
 

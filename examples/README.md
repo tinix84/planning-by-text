@@ -14,6 +14,7 @@ Every company, person and project here is invented. Use the plans to learn the l
 node src/cli.ts lint   examples/matrix-rd
 node src/cli.ts report examples/matrix-rd -o plan.html
 node src/cli.ts lint   examples/mid-project --as-of 2027-06-15
+node src/cli.ts level  examples/matrix-rd --as-of 2027-01-01
 node src/cli.ts match  examples/mid-project --task PORTAL.review
 ```
 
