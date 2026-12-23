@@ -30,6 +30,7 @@ export type Model = {
   assessments: Map<string, Assessment>;
   persons: Map<string, Person>;
   calendars: Map<string, Calendar>;
+  roleTitles: Map<string, string>;
   roots: Set<string>;
   nodes: Map<string, Node>;
   bookings: Booking[];
@@ -85,7 +86,7 @@ export function compile(files: SourceFile[], opts: CompileOptions = {}): { model
 
   const model: Model = {
     competencies: new Map(), profiles: new Map(), assessments: new Map(),
-    persons: new Map(), calendars: new Map(), roots: new Set(), nodes: new Map(), bookings: [],
+    persons: new Map(), calendars: new Map(), roleTitles: new Map(), roots: new Set(), nodes: new Map(), bookings: [],
     months: [], load: new Map(), demand: new Map(), supply: new Map(),
   };
   const defHpm = opts.defaultHpm ?? 164;
@@ -96,7 +97,7 @@ export function compile(files: SourceFile[], opts: CompileOptions = {}): { model
     if (s.kind === "role") {
       const previous = roleDeclarations.get(s.id);
       if (previous) D("error", "E005", `role ${s.id} already declared at ${previous.file}:${previous.line}`, s.at);
-      else roleDeclarations.set(s.id, s.at);
+      else { roleDeclarations.set(s.id, s.at); if (s.title) model.roleTitles.set(s.id, s.title); }
     } else if (s.kind === "calendar") {
       if (model.calendars.has(s.id)) D("error", "E005", `calendar ${s.id} declared twice`, s.at);
       model.calendars.set(s.id, { id: s.id, hpd: s.hpd, hpm: s.hpm });
