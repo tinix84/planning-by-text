@@ -24,7 +24,7 @@ test("office-move balances", () => {
 
 test("mid-project separates late work, missing hours and a missing skill", () => {
   const { model, codes } = findings("mid-project", dayNum(2027, 6, 15));
-  assert.deepEqual(codes, { W104: 1, W110: 1, W111: 1 });
+  assert.deepEqual(codes, { W104: 2, W110: 1, W111: 1 });
   assert.equal(model.nodes.get("PORTAL.orders")!.remaining, 180);
 });
 
@@ -35,7 +35,7 @@ test("broken reports every planted mistake", () => {
 
 test("changes keeps a half-confirmed request, a second role, a budget and a slip visible", () => {
   const { model, diagnostics, codes } = findings("changes", dayNum(2027, 1, 1));
-  assert.deepEqual(codes, { W101: 1, W104: 1, W106: 1, W109: 1 });
+  assert.deepEqual(codes, { W101: 1, W106: 1, W109: 1 });
   assert.equal(diagnostics.filter((d) => d.code === "I202").length, 1);
   assert.equal(model.bookings.filter((b) => b.person === "uma").length, 2);
   assert.equal(model.nodes.get("RELAUNCH.launch")!.emptyWindow, true);

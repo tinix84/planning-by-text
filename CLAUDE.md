@@ -25,3 +25,7 @@ See `docs/agents/domain.md`.
 | 2026-11-06 | [0010: Forecast supply and exact confirmations](docs/adr/0010-forecast-supply-and-exact-confirmations.md) |
 | 2026-11-06 | [0011: Require explicit role declarations](docs/adr/0011-require-explicit-role-declarations.md) |
 | 2026-11-06 | [0012: Separate qualification profiles from planning roles](docs/adr/0012-separate-qualification-profiles-from-planning-roles.md) |
+| 2026-12-23 | [0015: Supply follows the booked task](docs/adr/0015-supply-follows-the-booked-task.md) |
+| 2026-12-23 | [0016: Browser changes are what-ifs until accepted](docs/adr/0016-browser-changes-are-what-ifs.md) |
+| 2026-12-23 | [0017: Leveling stays inside available slack](docs/adr/0017-leveling-stays-inside-slack.md) |
+| 2026-12-23 | [0018: Actual hours use a neutral CSV and a mapping file](docs/adr/0018-actual-hours-use-a-neutral-csv.md) |

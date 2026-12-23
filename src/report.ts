@@ -122,16 +122,16 @@ export function renderReport(model: Model, diags: Diag[], opts: { title?: string
   }).join("");
 
   // Projects: missing hours per role, then the people booked.
-  const balance = roleRows(model).map((r) => ({ ...r, gap: r.demand.map((d, i) => d > r.supply[i] + GAP ? d - r.supply[i] : 0) }));
+  const balance = roleRows(model);
   const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
   const missing = balance.map((r) => ({ ...r, total: sum(r.gap) })).filter((r) => r.total > 0).sort((a, b) => b.total - a.total);
   const missingHours = sum(missing.map((r) => r.total));
-  const balanceCells = (name: string, demand: number[], supply: number[], gap: number[]) => {
+  const balanceCells = (name: string, demand: number[], supply: number[], gap: number[], oneRole = false) => {
     const need = sum(demand), booked = sum(supply), short = sum(gap);
     return `<td class="n total">${need ? hours(need) : ""}</td><td class="n total">${booked ? hours(booked) : ""}</td><td class="n total${short ? " short" : ""}">${short ? hours(short) : ""}</td>` +
       demand.map((d, i) => {
         if (d < GAP && supply[i] < GAP) return `<td class="n"></td>`;
-        const tip = `${name}, ${monthsText([months[i]])}: ${hours(d)} h needed, ${hours(supply[i])} h booked` + (gap[i] ? `\n${hours(gap[i])} h missing` : "");
+        const tip = `${name}, ${monthsText([months[i]])}: ${hours(d)} h needed, ${hours(supply[i])} h booked` + (gap[i] ? `\n${hours(gap[i])} h missing${oneRole && gap[i] > d - supply[i] + GAP ? "; hours booked before the report date do not cover remaining work" : ""}` : "");
         const weight = gap[i] ? (gap[i] >= d * 0.1 ? "gap" : "gap small") : "fine";
         return `<td class="n ${weight}" data-need="${Math.round(d)}" data-booked="${Math.round(supply[i])}" data-tip="${esc(tip)}">${gap[i] ? "−" + hours(gap[i]) : "✓"}</td>`;
       }).join("");
@@ -149,7 +149,7 @@ export function renderReport(model: Model, diags: Diag[], opts: { title?: string
     })];
     for (const r of rows) out.push(treeRow({
       key: `${key}/role:${r.role}`, parent: key, label: roleName(r.role), branch: false, depth: 1, flag: sum(r.gap) > 0,
-      cells: balanceCells(`${roleText(r.role)} on +${root}`, r.demand, r.supply, r.gap),
+      cells: balanceCells(`${roleText(r.role)} on +${root}`, r.demand, r.supply, r.gap, true),
       attrs: `data-balance-role="${esc(r.role)}"`, search: `?${r.role} ${roleText(r.role)}`,
     }));
     for (const id of booked) {
@@ -252,7 +252,7 @@ ${assumptions}</header>
 ${tools("people", `Share of each person's capacity that is booked. <span class="key over">Red</span> is above capacity. <span class="key away">Away</span> means booked with no capacity. A <span class="key asked">dashed line</span> marks hours that are requested but not confirmed.`)}
 ${table("people", monthHead(months, ["Person"]), peopleRows, "No people are declared.")}</section>
 <section role="tabpanel" id="view-projects" aria-labelledby="tab-projects" hidden>
-${tools("projects", `Hours missing per month, by role. <span class="key gap">Red</span> means at least a tenth of the month's need is missing; <span class="key gap small">pale red</span> is less. ✓ means enough hours are booked. Spare hours in one role do not cover another. Booked hours include requests and hours above a person's capacity.`)}
+${tools("projects", `Hours missing per month, by role. <span class="key gap">Red</span> means at least a tenth of the month's need is missing; <span class="key gap small">pale red</span> is less. ✓ means enough hours are booked. Spare hours in one role do not cover another. A booking on a task counts for the role that the task needs, if the person has it. Requests and hours above a person's capacity count as booked; hours booked while someone has no capacity do not.`)}
 ${table("projects", monthHead(months, ["Project", "Needed h", "Booked h", "Missing h"]), projectRows, "No projects are declared.")}</section>
 <section role="tabpanel" id="view-schedule" aria-labelledby="tab-schedule" hidden${showsToday ? ` class="dated" style="--now:${pct(today)}%"` : ""}>
 ${tools("schedule", "When each piece of work may happen. Hours are the estimate and what is left of it." + (showsToday ? ` The vertical line marks ${esc(opts.generated!)}.` : ""))}

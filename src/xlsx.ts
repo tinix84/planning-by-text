@@ -42,6 +42,7 @@ export async function writeXlsx(model: Model, diags: Diag[], out: string): Promi
     rb.addRow([r.root, r.role, "demand", ...r.demand.map((v) => Math.round(v * 10) / 10)]);
     rb.addRow([r.root, r.role, "supply", ...r.supply.map((v) => Math.round(v * 10) / 10)]);
     rb.addRow([r.root, r.role, "gap", ...r.demand.map((v, i) => Math.round((r.supply[i] - v) * 10) / 10)]);
+    rb.addRow([r.root, r.role, "missing", ...r.gap.map((v) => Math.round(v * 10) / 10)]);
   }
 
   const t = wb.addWorksheet("Tasks");

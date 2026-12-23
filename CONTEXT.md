@@ -45,7 +45,7 @@ The hours a task still needs from now on, as judged by the people doing it; repl
 _Avoid_: ETC, to-go, backlog
 
 **Role**:
-A kind of skill that supplies or demands hours (POW, DSP, CONN.SW); people have a primary role and optional secondary roles.
+A kind of skill that supplies or demands hours (POW, DSP, CONN.SW); people have a primary role and optional secondary roles. A booking on a task supplies a role that the task needs and the person has; any other booking supplies the primary role.
 _Avoid_: function, discipline, competence
 
 **Competency**:

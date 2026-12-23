@@ -6,9 +6,9 @@ Every company, person and project here is invented. Use the plans to learn the l
 | --- | --- | --- |
 | `matrix-rd` | Nine people share three hardware projects. | Three people are overbooked, and one of them is booked during leave. Seven project and role pairs lack hours; Heron's mechanical work lacks the most. |
 | `office-move` | Three people move an office on a fixed date. | Nothing: every month balances, and extra bookings cover the two moving days. |
-| `mid-project` | A software project read on 15 June 2027. | One late task has no working days left, testing lacks hours, and one reviewer lacks the required security level. |
+| `mid-project` | A software project read on 15 June 2027. | One late task has no working days left, development and testing lack hours, and one reviewer lacks the required security level. |
 | `broken` | A plan full of plausible mistakes. | Ten errors, including a mistyped project, an impossible date and a dependency cycle. |
-| `changes` | A website relaunch where requests, roles and dates moved. | A half-confirmed request counts twice, a second role earns no credit, a budget is exceeded, and a slipped predecessor leaves the launch without dates. |
+| `changes` | A website relaunch where requests, roles and dates moved. | A half-confirmed request counts twice, a second role covers the icon set, a budget is exceeded, and a slipped predecessor leaves the launch without dates. |
 
 ```sh
 node src/cli.ts lint   examples/matrix-rd

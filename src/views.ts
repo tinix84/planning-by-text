@@ -11,7 +11,7 @@ export function profileRows(m: Model, profile: string, includeInactive = false):
 }
 
 export type LoadRow = { person: string; name: string; role: string; cap: number; cells: (Cell | undefined)[] };
-export type RoleRow = { root: string; role: string; demand: number[]; supply: number[] };
+export type RoleRow = { root: string; role: string; demand: number[]; supply: number[]; gap: number[] };
 export type TreeRow = {
   path: string; depth: number; title: string; effort: number; remaining: number;
   roles: string; window: string; declared: boolean; tags: string; profile: string;
@@ -34,7 +34,7 @@ export function roleRows(m: Model): RoleRow[] {
     const roles = new Set([...(m.demand.get(root)?.keys() ?? []), ...(m.supply.get(root)?.keys() ?? [])]);
     for (const role of [...roles].sort()) {
       const d = m.demand.get(root)?.get(role), s = m.supply.get(root)?.get(role);
-      out.push({ root, role, demand: m.months.map((k) => d?.get(k) ?? 0), supply: m.months.map((k) => s?.get(k) ?? 0) });
+      out.push({ root, role, demand: m.months.map((k) => d?.get(k) ?? 0), supply: m.months.map((k) => s?.get(k) ?? 0), gap: m.months.map((k) => m.gap.get(root)?.get(role)?.get(k) ?? 0) });
     }
   }
   return out;

@@ -86,7 +86,7 @@ project +ALPHA "Alpha charger" 2024-01..2024-06 loc:CH role:POW ~1000h
 
 Task effort and `left:` use the node calendar for days and person-months. Without a selected calendar, defaults are 8 h/day and 164 h/month. Declare each selected calendar in the registry. Booking hours use the person's calendar.
 
-All active bookings count as forecast supply. The report separates confirmed, requested, and unspecified hours. Pins retain their status while consuming their pool. Spreadsheet Hours includes the same status totals.
+All active bookings count as forecast supply. A booking on a task supplies the role that the task needs, if the person has that role. Other bookings supply the person's primary role. Hours booked while someone has no capacity stay visible but cover no demand. With `--as-of`, only bookings from that date on cover work with `left:` or `done:`. The report separates confirmed, requested, and unspecified hours. Pins retain their status while consuming their pool. Spreadsheet Hours includes the same status totals.
 
 To confirm a request, add the same booking under `teams/` or use `status:confirmed`. Each confirmation replaces one request with identical person, path, percentage, and resolved dates. Partial matches stay separate. I202 identifies the replaced request. Source files retain both lines, while calculated views count the active confirmation once.
 
