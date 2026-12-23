@@ -2,6 +2,7 @@
 
 Follow this from the moment the planner describes a desired outcome until the lessons of the finished work are recorded.
 You interpret, propose and ask. The `pbt` commands check files and do the arithmetic and the verdicts. Never compute or state a verdict yourself.
+With the MCP server, use the `pbt_` tools instead of the commands: `pbt_propose` replaces copying a plan folder, `pbt_accept` replaces `--accept`.
 A recorded run of every step is in `docs/runs/coffee-walkthrough.md`.
 
 Work in one `.brief` file. `examples/coffee/kiosk.brief` shows every kind of line. Real briefs belong in the git-ignored `data/` folder.

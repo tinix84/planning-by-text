@@ -9,6 +9,7 @@ Planning by Text: a plain-text language and TypeScript tool for resource plannin
 - `node src/cli.ts xlsx <dir> -o plan.xlsx`: spreadsheet export
 - `node src/cli.ts compare <file.brief>`: compare the options in a brief
 - `node src/cli.ts -h`: all commands, including `estimate`, `draft`, `review`, `diff`, `slots`, `history`, `replay`, `pilot`
+- `node src/cli.ts mcp <folder>`: serve the folder to an AI assistant over MCP (stdio)
 - `node tools/coffee-walkthrough.ts -o docs/runs/coffee-walkthrough.md`: rerun and record the assistant walkthrough
 - `node --test`: run tests (Node 22.18+, no build step: only erasable TypeScript syntax, imports end in `.ts`)
 
