@@ -60,6 +60,14 @@ _Avoid_: plan (nothing is planned until an option is selected)
 Whether an option is feasible, infeasible, or missing evidence against the mandatory conditions.
 _Avoid_: score, rating
 
+**Lead time**:
+Working days that must pass after a step before the next one can start, such as delivery.
+_Avoid_: duration (that is the step itself)
+
+**Proposal**:
+An edited copy of a plan that changes nothing until the planner accepts it.
+_Avoid_: draft (that is a new plan from a brief)
+
 ### Demand
 
 **Demand**:
@@ -147,6 +155,14 @@ _Avoid_: snapshot, version
 **Actuals**:
 Hours really spent, imported from the system of record; never typed into the plan.
 _Avoid_: bookings (those are planned), timesheet
+
+**Lesson**:
+A documented reason why a finished job took extra hours, with its source and the site fact it depended on.
+_Avoid_: comment, guess
+
+**Result**:
+A recorded outcome of a trial. Only a result demonstrates a mandatory condition.
+_Avoid_: check (that is planned), evidence
 
 **Variance**:
 Actuals plus remaining effort, minus baseline effort.

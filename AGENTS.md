@@ -8,6 +8,8 @@ Planning by Text: a plain-text language and TypeScript tool for resource plannin
 - `node src/cli.ts report <dir> -o plan.html`: self-contained HTML report
 - `node src/cli.ts xlsx <dir> -o plan.xlsx`: spreadsheet export
 - `node src/cli.ts compare <file.brief>`: compare the options in a brief
+- `node src/cli.ts -h`: all commands, including `estimate`, `draft`, `review`, `diff`, `slots`, `history`, `replay`, `pilot`
+- `node tools/coffee-walkthrough.ts -o docs/runs/coffee-walkthrough.md`: rerun and record the assistant walkthrough
 - `node --test`: run tests (Node 22.18+, no build step: only erasable TypeScript syntax, imports end in `.ts`)
 
 ## Rules
@@ -16,7 +18,7 @@ Planning by Text: a plain-text language and TypeScript tool for resource plannin
 
 ## Agent skills
 
-- Turning a brief into compared alternatives: follow `docs/agents/brief-to-alternatives.md`
+- Planning assistant (brief, options, draft, revision, lessons): follow `docs/agents/planning-assistant.md`
 - Issue tracker: GitHub Issues in `tinix84/planning-by-text`, see `docs/agents/issue-tracker.md`
 - Triage labels: `docs/agents/triage-labels.md`
 - Domain docs: `docs/agents/domain.md`

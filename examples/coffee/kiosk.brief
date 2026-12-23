@@ -15,7 +15,7 @@ measure cup_cost  "Supplies per cup" unit:CHF
 measure total     "Total cost over the period" unit:CHF = price + cup_cost * cups_day * days
 
 # Mandatory conditions
-must opening "Open on 1 September 2027" source "Brief"
+must opening by 2027-09-01 "Open the kiosk" source "Brief"
 must cap     price     <= 1000 "Equipment within the cap" source "Brief"
 must rush    cups_15   >= 20   "Serve the morning rush" source "Brief"
 must decaf   decaf_15  >= 4    "Serve decaf orders in the rush" source "Brief"
@@ -25,7 +25,7 @@ must crew    operators <= 1    "Run the rush with one operator" source "Brief"
 prefer low_upfront min price "Low upfront spending"
 forecast cups_day 80 "Cups sold per day" source "Brief"
 assume days 100 "Operating days compared"
-question lead_time "How long does each supplier need to deliver the machine?"
+fact outlet ? "Suitable power outlet at the kiosk"
 
 role BUY "Purchasing"
 role OPS "Kiosk operator"
@@ -37,12 +37,12 @@ value CAPSULE decaf_15  4    source "Synthetic trial"
 value CAPSULE operators 1    source "Synthetic trial"
 value CAPSULE prep      5    assumed "Warm-up only"
 value CAPSULE cup_cost  0.5  source "Synthetic price list"
-+CAPSULE.open  "Open the kiosk" ~0h ?OPS after:.trial
-+CAPSULE.trial "Trial the rush on site" ~0.25h ?OPS after:.warm
-+CAPSULE.warm  "Warm up the machine and lay out capsules" ~0.1h ?OPS after:.setup,.stock
-+CAPSULE.setup "Set up the capsule machine" ~0.5h ?OPS after:.order
++CAPSULE.open  "Open the kiosk" ~0h ?OPS checks:opening after:.trial
++CAPSULE.trial "Trial the rush on site" ~0.25h ?OPS checks:rush,decaf,crew after:.warm
++CAPSULE.warm  "Warm up the machine and lay out capsules" ~0.1h ?OPS same_day:yes after:.setup,.stock
++CAPSULE.setup "Set up the capsule machine" ~0.5h ?OPS like:machine_setup after:.order
 +CAPSULE.stock "Stock regular and decaf capsules and cups" ~0.25h ?BUY
-+CAPSULE.order "Order the capsule machine" ~0.5h ?BUY
++CAPSULE.order "Order the capsule machine" ~0.5h ?BUY lead:? checks:cap
 
 option BEANS "Bean-to-cup machine"
 value BEANS price     1200 source "Synthetic quote"
@@ -51,12 +51,12 @@ value BEANS decaf_15  4    source "Synthetic trial"
 value BEANS operators 1    source "Synthetic trial"
 value BEANS prep      10   assumed "Fill two hoppers and run a test cup"
 value BEANS cup_cost  0.2  source "Synthetic price list"
-+BEANS.open  "Open the kiosk" ~0h ?OPS after:.trial
-+BEANS.trial "Trial the rush on site" ~0.25h ?OPS after:.dial
++BEANS.open  "Open the kiosk" ~0h ?OPS checks:opening after:.trial
++BEANS.trial "Trial the rush on site" ~0.25h ?OPS checks:rush,decaf,crew after:.dial
 +BEANS.dial  "Fill the hoppers and adjust the grind" ~0.5h ?OPS after:.setup,.stock
-+BEANS.setup "Set up the bean-to-cup machine" ~1h ?OPS after:.order
++BEANS.setup "Set up the bean-to-cup machine" ~1h ?OPS like:machine_setup after:.order
 +BEANS.stock "Stock regular and decaf beans and cups" ~0.25h ?BUY
-+BEANS.order "Order the bean-to-cup machine" ~0.5h ?BUY
++BEANS.order "Order the bean-to-cup machine" ~0.5h ?BUY lead:? checks:cap
 
 option BATCH "Batch brewer"
 value BATCH price     950  source "Synthetic quote"
@@ -65,9 +65,9 @@ value BATCH decaf_15  ?    "Count the decaf orders in the same trial"
 value BATCH operators 1    source "Synthetic trial"
 value BATCH prep      10   assumed "Brew a regular and a decaf batch"
 value BATCH cup_cost  0.25 source "Synthetic price list"
-+BATCH.open  "Open the kiosk" ~0h ?OPS after:.trial
-+BATCH.trial "Trial the rush on site" ~0.25h ?OPS after:.brew
-+BATCH.brew  "Brew a regular and a decaf batch before the rush" ~0.17h ?OPS after:.setup,.stock
-+BATCH.setup "Set up the batch brewer" ~0.75h ?OPS after:.order
++BATCH.open  "Open the kiosk" ~0h ?OPS checks:opening after:.trial
++BATCH.trial "Trial the rush on site" ~0.25h ?OPS checks:rush,decaf,crew after:.brew
++BATCH.brew  "Brew a regular and a decaf batch before the rush" ~0.17h ?OPS same_day:yes after:.setup,.stock
++BATCH.setup "Set up the batch brewer" ~0.75h ?OPS like:machine_setup after:.order
 +BATCH.stock "Stock regular and decaf grounds and cups" ~0.25h ?BUY
-+BATCH.order "Order the batch brewer" ~0.5h ?BUY
++BATCH.order "Order the batch brewer" ~0.5h ?BUY lead:? checks:cap

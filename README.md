@@ -129,7 +129,7 @@ New spreadsheet imports include one declaration per referenced role. This does n
 
 ## From a brief to compared alternatives
 
-Before a plan exists, describe the outcome and the options in a `.brief` file. Ask your assistant (Claude Code, Codex) to follow `docs/agents/brief-to-alternatives.md`, or write the file yourself. The tool makes no model calls. It checks the file, does the arithmetic and gives each option a verdict.
+Before a plan exists, describe the outcome and the options in a `.brief` file. Ask your assistant (Claude Code, Codex) to follow `docs/agents/planning-assistant.md`, or write the file yourself. The tool makes no model calls. It checks the file, does the arithmetic and gives each option a verdict.
 
 ```
 brief KIOSK "September coffee kiosk"
@@ -159,6 +159,42 @@ node src/cli.ts compare examples/coffee/kiosk.brief -o alternatives.html
 ```
 
 An option is infeasible when a sourced figure misses a mandatory condition. It is missing evidence when a figure or target is unknown or only assumed. A `must` without a measure is listed as not compared. Preferences rank the feasible options, `!1` first. Preferences of equal rank that disagree produce a shortlist and a question. `staff_h` is a built-in measure: the total effort of a route's steps. Formulas accept `+ - * /` and parentheses. Yes/no conditions use `unit:yes/no` with `= yes`.
+
+### From the selected option to the next project
+
+```sh
+node src/cli.ts estimate kiosk.brief --history history            # ground efforts in past work
+node src/cli.ts draft    kiosk.brief --option BATCH -o plan       # schedule backward from the final date
+node src/cli.ts review   plan --brief kiosk.brief --history history
+node src/cli.ts diff     plan proposed                            # nothing is saved without --accept
+node src/cli.ts slots    trial.slots                              # clock times for one event
+node src/cli.ts history  history --import timesheet.csv           # repeated imports change nothing
+```
+
+[The recorded walkthrough](docs/runs/coffee-walkthrough.md) shows each command with its output.
+
+| In a brief | Meaning |
+|---|---|
+| `must opening by 2027-09-01 "..."` | final date; the draft works backward from it |
+| `fact outlet yes`, `no` or `?` | site condition that past lessons may depend on |
+| `checks:rush,decaf` on a step | mandatory conditions this step tests |
+| `lead:5d` or `lead:?` on a step | working days that followers wait after it |
+| `same_day:yes` on a step | done on the day of the step that needs it |
+| `like:machine_setup` on a step | kind of past work to compare with |
+
+Past work lives in a folder of `.past` files plus the imported `actuals.csv`:
+
+```
+job    SITE_A.setup kind:machine_setup planned:4h started:2027-03-01 finished:2027-03-02 outlet:no "Install at site A"
+lesson SITE_A.setup 2h outlet:no "Fit an outlet" source "Technician's note"
+result KIOSK.trial cups_15 20 2027-08-31 source "Trial sheet"
+```
+
+The timesheet CSV has the columns `entry,task,date,hours`. The entry ID makes a repeated import harmless. Which system supplies it is still open ([#26](https://github.com/tinix84/planning-by-text/issues/26)).
+
+A `.slots` file holds clock times: `person @op role:OPS`, `resource BREWER`, `hours @op 2027-08-31 09:00-12:00`, `booked @op 2027-08-31 10:00-11:00 status:confirmed "Stock count"`, `need trial 2027-08-31 09:00-11:00 role:OPS BREWER`.
+
+`pbt replay` and `pbt pilot` score the two milestone benchmarks. See [docs/benchmarks](docs/benchmarks/README.md).
 
 | Code | Meaning in a brief |
 |---|---|

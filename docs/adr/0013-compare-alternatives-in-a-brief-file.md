@@ -6,7 +6,7 @@ A brief and its options live in a separate `.brief` text file. Options are propo
 
 Route steps use the plan's own task lines. The selected route can then move into a plan without translation.
 
-The tool makes no model calls. An assistant such as Claude Code or Codex interprets the brief and writes the file, following `docs/agents/brief-to-alternatives.md`. `pbt compare` calculates totals, verdicts and break-even points. Generated prose can state a wrong total or verdict with confidence, while this check is repeatable and testable. We rejected an API integration in the tool for now: it would add a key, a cost and a network dependency to a tool that needs none.
+The tool makes no model calls. An assistant such as Claude Code or Codex interprets the brief and writes the file, following `docs/agents/planning-assistant.md`. `pbt compare` calculates totals, verdicts and break-even points. Generated prose can state a wrong total or verdict with confidence, while this check is repeatable and testable. We rejected an API integration in the tool for now: it would add a key, a cost and a network dependency to a tool that needs none.
 
 Every figure needs a source or a stated assumption. An assumed figure does not prove or disprove a mandatory condition, so the verdict stays "missing evidence". Otherwise a guess could make an option look feasible. Assumed figures may still rank options that already qualify, and the result says so.
 

@@ -2,29 +2,34 @@
 // An assistant (or a person) writes the .brief file; this module checks it and does the arithmetic.
 // Route steps are ordinary plan lines, so compile() validates them and a chosen route can move into a plan.
 import { compile, resolveRef, type Model, type Node } from "./compile.ts";
-import { tokenize, type Diag, type Loc } from "./parse.ts";
+import { fmt, parsePoint } from "./dates.ts";
+import { parseFile, tokenize, type Diag, type Loc } from "./parse.ts";
 
 export type Formula = { text: string; names: string[]; run: (get: (name: string) => number) => number };
 export type Measure = { id: string; title: string; unit: string; formula?: Formula; at: Loc };
 export type Condition = {
   id: string; title: string; source?: string; at: Loc;
   check?: { measure: string; op: ">=" | "<=" | "="; target?: number }; // no target = still open
+  by?: number; // latest day; the draft plan is scheduled backward from it
 };
 export type Preference = { id: string; title: string; measure: string; want: "min" | "max"; rank: number; at: Loc };
 export type Given = { id: string; kind: "forecast" | "assume"; title: string; value: number; source?: string; at: Loc };
 export type Figure = { value?: number; basis?: "source" | "assumed"; note?: string; at: Loc };
-export type Step = { path: string; title: string; roles: Node["roles"]; effort?: number; needs: string[] }; // needs: full paths
+export type Step = { path: string; title: string; roles: Node["roles"]; effort?: number; needs: string[]; // needs: full paths
+  checks: string[]; like?: string; lead?: number | "?"; sameDay: boolean };
+export type Fact = { id: string; title: string; value?: string; source?: string; at: Loc }; // no value = still unknown
 export type Option = { id: string; title: string; figures: Map<string, Figure>; steps: Step[]; at: Loc };
 export type Brief = {
   id: string; title: string; outcome: string;
   measures: Map<string, Measure>; conditions: Map<string, Condition>; preferences: Map<string, Preference>;
   givens: Map<string, Given>; options: Map<string, Option>; questions: { id: string; text: string }[];
+  facts: Map<string, Fact>;
 };
 
 export const STAFF_HOURS = "staff_h"; // built-in measure: total effort of a route's steps
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
-const HEADS = ["brief", "outcome", "measure", "must", "prefer", "forecast", "assume", "question", "option", "value"];
+const HEADS = ["brief", "outcome", "measure", "must", "prefer", "forecast", "assume", "fact", "question", "option", "value"];
 
 function num(s: string | undefined): number {
   if (s === "yes") return 1;
@@ -70,7 +75,7 @@ export function parseBrief(text: string, file = "brief"): { brief: Brief; diagno
   const diagnostics: Diag[] = [];
   const brief: Brief = {
     id: "", title: "", outcome: "", measures: new Map(), conditions: new Map(), preferences: new Map(),
-    givens: new Map(), options: new Map(), questions: [],
+    givens: new Map(), options: new Map(), questions: [], facts: new Map(),
   };
   const error = (code: string, msg: string, loc?: Loc) => diagnostics.push({ level: "error", code, msg, loc });
   const warn = (code: string, msg: string, loc?: Loc) => diagnostics.push({ level: "warning", code, msg, loc });
@@ -97,21 +102,7 @@ export function parseBrief(text: string, file = "brief"): { brief: Brief; diagno
     }
     try {
       const [head, ...rest] = toks;
-      // Quoted text: the first is the title; one after `source` or `assumed` states where a figure comes from.
-      let title = "", source: string | undefined, assumed: string | undefined;
-      const words: string[] = [];
-      for (let i = 0; i < rest.length; i++) {
-        const t = rest[i];
-        if ((t === "source" || t === "assumed") && rest[i + 1]?.startsWith('"')) {
-          const quoted = unquote(rest[++i]);
-          if (!quoted) throw new Error(`${t} needs a text`);
-          if (source ?? assumed) throw new Error("state one source or one assumption");
-          if (t === "source") source = quoted; else assumed = quoted;
-        } else if (t.startsWith('"')) {
-          if (title) throw new Error("two titles on one line");
-          title = unquote(t);
-        } else words.push(t);
-      }
+      const { title, source, assumed, words } = readTexts(rest);
       if (assumed && head !== "value") throw new Error("assumed belongs on value lines");
       const none = (from: number) => { if (words.length > from) throw new Error(`unexpected: ${words.slice(from).join(" ")}`); };
 
@@ -144,6 +135,11 @@ export function parseBrief(text: string, file = "brief"): { brief: Brief; diagno
       } else if (head === "must") {
         const [id, measure, op, target] = words;
         if (!title) throw new Error("must needs a quoted text");
+        if (measure === "by") {
+          none(3);
+          brief.conditions.set(claim(id, at), { id, title, source, by: parsePoint(op ?? "")[1], at });
+          return "";
+        }
         none(measure ? 4 : 1);
         if (measure && op !== ">=" && op !== "<=" && op !== "=") throw new Error("must compares with >=, <= or =");
         const check = measure ? { measure, op: op as ">=", target: target === "?" ? undefined : num(target) } : undefined;
@@ -153,6 +149,11 @@ export function parseBrief(text: string, file = "brief"): { brief: Brief; diagno
         const [id, want, measure, ...extra] = words.filter((w) => w !== rank);
         if ((want !== "min" && want !== "max") || !measure || extra.length) throw new Error("prefer needs: prefer <name> min|max <measure> [!rank]");
         brief.preferences.set(claim(id, at), { id, title: title || id, measure, want, rank: rank ? +rank[1] : 10, at });
+      } else if (head === "fact") {
+        none(2);
+        const [id, value] = words;
+        if (!value || !/^(\?|[A-Za-z0-9_-]+)$/.test(value)) throw new Error("fact needs: fact <name> <value or ?>");
+        brief.facts.set(claim(id, at), { id, title: title || id, value: value === "?" ? undefined : value, source, at });
       } else if (head === "forecast" || head === "assume") {
         none(2);
         const value = num(words[1]);
@@ -202,12 +203,25 @@ export function parseBrief(text: string, file = "brief"): { brief: Brief; diagno
   for (const m of brief.measures.values()) visit(m.id, [], m.at);
 
   const plan = compile([{ path: file, text: planText }]);
+  const lines = new Map(parseFile(planText, file, []).flatMap((x) => x.kind === "task" ? [[x.path, x] as const] : []));
   // The compiler stops at the first undated predecessor, and route steps usually have no dates, so links are checked here.
   diagnostics.push(...plan.diagnostics.filter((d) => d.level === "error" && d.code !== "E006" && d.code !== "E007"));
   for (const o of brief.options.values()) {
     if (o.title !== o.id && brief.outcome.toLowerCase().includes(o.title.toLowerCase()))
       warn("W201", `the outcome already names option ${o.id}; describe the result, not a solution`, o.at);
     o.steps = routeSteps(plan.model, o.id, error);
+    for (const step of o.steps) {
+      const line = lines.get(step.path);
+      if (!line) continue;
+      const { checks, like, lead, same_day } = line.attrs.other;
+      step.checks = checks?.split(",").filter(Boolean) ?? [];
+      for (const c of step.checks) if (!brief.conditions.has(c)) error("E003", `checks: names unknown condition ${c}`, line.at);
+      step.like = like;
+      if (lead !== undefined && !/^(\?|\d{1,4}d)$/.test(lead)) error("E001", `lead: needs working days such as lead:5d, or lead:? while unknown`, line.at);
+      else if (lead !== undefined) step.lead = lead === "?" ? "?" : parseInt(lead, 10);
+      if (same_day !== undefined && same_day !== "yes") error("E001", "same_day: accepts only yes", line.at);
+      step.sameDay = same_day === "yes";
+    }
     if (!o.steps.length) { warn("W203", `option ${o.id} has no steps, so its prerequisites cannot be traced`, o.at); continue; }
     const needed = new Set(o.steps.flatMap((n) => n.needs));
     const ends = o.steps.filter((n) => !needed.has(n.path));
@@ -227,12 +241,31 @@ export function parseBrief(text: string, file = "brief"): { brief: Brief; diagno
   return { brief, diagnostics };
 }
 
+/** Split quoted text from words: the first is the title; one after `source` or `assumed` states where a figure comes from. */
+export function readTexts(toks: string[]): { title: string; source?: string; assumed?: string; words: string[] } {
+  let title = "", source: string | undefined, assumed: string | undefined;
+  const words: string[] = [];
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i];
+    if ((t === "source" || t === "assumed") && toks[i + 1]?.startsWith('"')) {
+      const quoted = unquote(toks[++i]);
+      if (!quoted) throw new Error(`${t} needs a text`);
+      if (source ?? assumed) throw new Error("state one source or one assumption");
+      if (t === "source") source = quoted; else assumed = quoted;
+    } else if (t.startsWith('"')) {
+      if (title) throw new Error("two titles on one line");
+      title = unquote(t);
+    } else words.push(t);
+  }
+  return { title, source, assumed, words };
+}
+
 /** Leaf steps with resolved links. A link to or from a group covers every leaf below it. */
 function routeSteps(model: Model, option: string, error: (code: string, msg: string, loc?: Loc) => void): Step[] {
   const leaves = (n: Node): Node[] => n.children.length ? n.children.flatMap((c) => leaves(model.nodes.get(c)!)) : [n];
   const steps = new Map<string, Step>();
   const all = [...model.nodes.values()].filter((n) => n.root === option && n.path !== option);
-  for (const n of all) if (!n.children.length) steps.set(n.path, { path: n.path, title: n.title ?? n.path, roles: n.roles, effort: n.effort, needs: [] });
+  for (const n of all) if (!n.children.length) steps.set(n.path, { path: n.path, title: n.title ?? n.path, roles: n.roles, effort: n.effort, needs: [], checks: [], sameDay: false });
   for (const n of all) for (const ref of n.after) {
     const path = resolveRef(n.path, ref), target = model.nodes.get(path);
     if (!target || target.root !== option || path === option) { error("E006", `after:${ref} -> +${path} is not a step of option ${option}`, n.decl); continue; }
@@ -318,6 +351,7 @@ function amount(brief: Brief, option: Option, id: string, given?: Record<string,
 const near = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 
 function check(brief: Brief, option: Option, c: Condition, amounts: Map<string, Amount>): Check {
+  if (c.by !== undefined) return { condition: c, status: "unchecked", detail: `the draft plan works backward from ${fmt(c.by)}` };
   if (!c.check) return { condition: c, status: "unchecked", detail: "not measured here; the plan must cover it" };
   const { measure, op, target } = c.check, unit = brief.measures.get(measure)!.unit;
   const a = amounts.get(measure)!, note = option.figures.get(measure)?.note;
@@ -419,7 +453,7 @@ export function compareBrief(source: Brief, set: Record<string, number> = {}): C
   });
   return {
     brief, judged, decision, whatIf, scenario: notes, breakEven: breakEvens(brief, judged),
-    questions: [...open, ...brief.questions.map((q) => q.text), ...(decision.question ? [decision.question] : [])],
+    questions: [...open, ...[...brief.facts.values()].filter((f) => f.value === undefined).map((f) => `Still unknown: ${f.title}`), ...brief.questions.map((q) => q.text), ...(decision.question ? [decision.question] : [])],
   };
 }
 

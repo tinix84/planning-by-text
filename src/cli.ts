@@ -1,10 +1,9 @@
 #!/usr/bin/env node
-// pbt CLI: lint | report | xlsx | match | compare
+// pbt CLI: lint | report | xlsx | match, and the assistant commands
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { compareBrief, parseBrief } from "./brief.ts";
-import { comparisonBlocks, toHtml, toMarkdown } from "./brief-view.ts";
+import { ASSISTANT_USAGE, isAssistantCommand, runAssistant } from "./assistant-cli.ts";
 import { compile, type SourceFile } from "./compile.ts";
 import { dayNum, fmt } from "./dates.ts";
 import { renderReport } from "./report.ts";
@@ -32,38 +31,14 @@ const USAGE = `usage:
   pbt xlsx   <dir> [-o plan.xlsx]      write the spreadsheet export
   pbt match  <dir> --profile ID        print qualification checks as JSON
   pbt match  <dir> --task ROOT.task    use the task's inherited profile
-  pbt compare <file.brief> [-o a.html] compare the options in a brief, exit 1 on errors
-              [--set name=number ...]  try another target, forecast or assumption
 matching: --include-inactive includes people marked inactive; no bookings are changed
-options: --as-of YYYY-MM-DD (date from which remaining effort is spread; default today)`;
-
-function compareCommand(file: string, rest: string[]): number {
-  const set: Record<string, number> = {};
-  let out: string | undefined;
-  for (let i = 0; i < rest.length; i++) {
-    const pair = rest[i] === "--set" ? rest[++i]?.match(/^(\w+)=(-?\d+(?:\.\d+)?)$/) : undefined;
-    if (pair) set[pair[1]] = +pair[2];
-    else if (rest[i] === "-o" && rest[i + 1]) out = rest[++i];
-    else { console.error(`compare accepts --set name=number and -o file.html; got: ${rest[i] ?? "--set without a value"}`); return 2; }
-  }
-  let text: string;
-  try { text = readFileSync(file, "utf8"); } catch { console.error(`cannot read ${file}`); return 2; }
-  const { brief, diagnostics } = parseBrief(text, file);
-  if (diagnostics.some((d) => d.level === "error")) {
-    for (const d of diagnostics) console.error(`${d.loc ? `${d.loc.file}:${d.loc.line}` : file}  ${d.code} ${d.level.padEnd(7)} ${d.msg}`);
-    return 1;
-  }
-  let blocks: ReturnType<typeof comparisonBlocks>;
-  try { blocks = comparisonBlocks(compareBrief(brief, set), diagnostics); } catch (e) { console.error((e as Error).message); return 2; }
-  if (out) { writeFileSync(out, toHtml(blocks, brief.title)); console.log(`wrote ${out}`); }
-  else console.log(toMarkdown(blocks));
-  return 0;
-}
+options: --as-of YYYY-MM-DD (date from which remaining effort is spread; default today)
+${ASSISTANT_USAGE}`;
 
 async function main(argv: string[]): Promise<number> {
   const [cmd, dir, ...rest] = argv;
   if (!cmd || !dir || cmd === "-h" || cmd === "--help") { console.log(USAGE); return cmd ? 0 : 2; }
-  if (cmd === "compare") return compareCommand(dir, rest);
+  if (isAssistantCommand(cmd)) return runAssistant(cmd, argv.slice(1), readPlan);
   const flag = (n: string) => { const i = rest.indexOf(n); return i >= 0 ? rest[i + 1] : undefined; };
   const asOfS = flag("--as-of");
   const asOf = asOfS ? dayNum(+asOfS.slice(0, 4), +asOfS.slice(5, 7), +asOfS.slice(8, 10)) : today();

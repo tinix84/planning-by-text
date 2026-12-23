@@ -1,8 +1,9 @@
 // One list of blocks, written as Markdown for the terminal (and the assistant) or as a self-contained page.
 import { backward, show, STAFF_HOURS, type Comparison, type Judged } from "./brief.ts";
+import { fmt } from "./dates.ts";
 import type { Diag } from "./parse.ts";
 
-type Block =
+export type Block =
   | { kind: "h"; level: 1 | 2 | 3; text: string }
   | { kind: "p"; text: string; strong?: boolean }
   | { kind: "ul" | "ol"; items: string[] }
@@ -43,10 +44,12 @@ export function comparisonBlocks(c: Comparison, diags: Diag[]): Block[] {
 
   h(2, "What the brief says");
   list("Mandatory", [...brief.conditions.values()].map((x) => x.title + (x.check
-    ? `: ${x.check.measure} ${x.check.op} ${x.check.target === undefined ? "?" : show(x.check.target, brief.measures.get(x.check.measure)!.unit)}` : "") + from(x.source)));
+    ? `: ${x.check.measure} ${x.check.op} ${x.check.target === undefined ? "?" : show(x.check.target, brief.measures.get(x.check.measure)!.unit)}` : x.by !== undefined ? `: by ${fmt(x.by)}` : "") + from(x.source)));
   list("Preferences", [...brief.preferences.values()].map((x) => `${x.title}: ${x.want === "min" ? "lowest" : "highest"} ${x.measure}${x.rank < 10 ? `, priority ${x.rank}` : ""}`));
   for (const [kind, title] of [["forecast", "Forecasts"], ["assume", "Assumptions for the comparison"]] as const)
     list(title, [...brief.givens.values()].filter((g) => g.kind === kind).map((g) => `${g.title}: ${g.id} = ${show(g.value, "")}${from(g.source)}`));
+
+  list("Site facts", [...brief.facts.values()].map((f) => `${f.title}: ${f.id} = ${f.value ?? "unknown"}${from(f.source)}`));
 
   for (const j of judged) {
     h(2, `${j.option.title} (${j.option.id}): ${j.verdict}`);
