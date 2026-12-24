@@ -24,7 +24,7 @@ For a product that must meet rules, such as CE marking, start the walk at the ru
 
 1. For each option, look up which rules apply, at the official source. The option can decide this: a voltage or a radio changes the list. Read the text, never rely on memory, and keep the link.
 2. Write a `.trace` file with a `need` for every rule that applies and an `exclude` with the reason for every rule that does not. Add the needs of the user.
-3. Turn each need into `req` lines that a test can pass or fail. Link each one to its design step and its test. Example: `examples/board/board.trace`.
+3. Turn each need into `req` lines that a test can pass or fail. Link each one to its design step and its test. Name the first sale, and every other step that must wait for the release, in `hold:`. Example: `examples/board/board.trace`.
 4. Run `trace` and close every gap. Run it again with `--brief` after each round, because a lever can move a test. Say that it checks links and is not legal advice.
 
 ## 3. Set the baseline

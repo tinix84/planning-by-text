@@ -209,7 +209,7 @@ Give a title to start, or a proposal ID to refine one. All edits of a call apply
 
   server.registerTool("pbt_trace", {
     title: "Check the V-model trace",
-    description: "Reads a .trace file and shows each need with its requirements, design steps, tests and results. It names every gap: a need without a requirement, a requirement without a design step or a test, a test that can run before the design is finished, and a release that does not wait for the evidence.",
+    description: "Reads a .trace file and shows each need with its requirements, design steps, tests and results. It names every gap: a need without a requirement, a requirement without a design step or a test, a test that can run before the design is finished, a release that does not wait for the evidence, and a step in hold: that does not wait for the release.",
     inputSchema: z.strictObject({ trace: file(".trace file"), brief: file("Another .brief file to check the same trace against, such as an improved route").optional(), proposal: proposalArg }), annotations: reads,
   }, async ({ trace, brief, proposal }) => run("trace", [path(trace), ...(brief ? ["--brief", path(brief)] : [])], proposal));
 

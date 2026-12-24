@@ -219,7 +219,7 @@ Each role counts as one team that does one step at a time. With up to ten open l
 A `.trace` file is a V-model on top of a route. It leads from each need to requirements, and from each requirement to the steps that design it and test it:
 
 ```
-trace board.brief option:USB release:.declare
+trace board.brief option:USB release:.declare hold:.sell
 need    DISTURB "Does not disturb radios" source "EMC Directive 2014/30/EU, Annex I(1)(a)"
 exclude LVD "Starts at 75 V DC; the board stays below 24 V" source "European Commission"    # checked, does not apply
 req     EMIT   "Emissions stay below class B of EN 55032" from:DISTURB verify:.emclab
@@ -232,7 +232,7 @@ node src/cli.ts trace examples/board/board.trace                          # exit
 node src/cli.ts trace examples/board/board.trace --brief improved.brief   # is it still complete after a change?
 ```
 
-A requirement can come from a need or from another requirement. The answer names every gap: a need without a requirement, a requirement without a design step or a test, a test that can run before the design is finished, and a release that does not wait for a test. It also lists which tests to repeat when a step changes. Only a `result` shows that a requirement is met. The tool checks links; it cannot tell whether a rule is missing ([ADR 0021](docs/adr/0021-trace-needs-to-tests-in-a-trace-file.md)).
+A requirement can come from a need or from another requirement. The answer names every gap: a need without a requirement, a requirement without a design step or a test, a test that can run before the design is finished, and a release that does not wait for a test. Name each step that must wait for the release, such as the first sale, in `hold:`. A held step that can happen earlier is a gap. Other steps without an order against the release are listed, but they are not gaps. The answer also lists which tests to repeat when a step changes, including the tests of later design steps that build on it. Only a `result` shows that a requirement is met. The tool checks links; it cannot tell whether a rule is missing ([ADR 0021](docs/adr/0021-trace-needs-to-tests-in-a-trace-file.md)).
 
 Past work lives in a folder of `.past` files plus the imported `actuals.csv`:
 

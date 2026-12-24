@@ -12,12 +12,14 @@ export type Need = { id: string; title: string; source: string; at: Loc };
 export type Req = { id: string; title: string; from: string[]; design: string[]; verify: string[]; at: Loc };
 export type Proof = { req: string; pass: boolean; day: number; source: string; at: Loc };
 export type Trace = {
-  brief: string; option: string; release: string; needs: Map<string, Need>; excluded: Map<string, Need>; reqs: Map<string, Req>; results: Proof[];
+  brief: string; option: string; release: string; hold: string[]; needs: Map<string, Need>; excluded: Map<string, Need>; reqs: Map<string, Req>; results: Proof[];
 };
 export type Traced = {
   trace: Trace; brief: Brief; gaps: string[]; steps: Map<string, Step>;
   proven: Map<string, Proof>; // the latest result of each requirement
   loose: Step[]; // steps that no requirement names
+  unordered: Step[]; // steps with no order against the release, which the trace does not hold
+  follows: (later: string, earlier: string) => boolean;
 };
 
 const ID = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -25,7 +27,7 @@ const HEADS = ["trace", "need", "exclude", "req", "result"];
 
 export function parseTrace(text: string, file = "trace"): { trace: Trace; diagnostics: Diag[] } {
   const diagnostics: Diag[] = [];
-  const trace: Trace = { brief: "", option: "", release: "", needs: new Map(), excluded: new Map(), reqs: new Map(), results: [] };
+  const trace: Trace = { brief: "", option: "", release: "", hold: [], needs: new Map(), excluded: new Map(), reqs: new Map(), results: [] };
   const names = new Set<string>();
   text.split(/\r?\n/).forEach((raw, i) => {
     const at = { file, line: i + 1 }, toks = tokenize(raw);
@@ -35,6 +37,7 @@ export function parseTrace(text: string, file = "trace"): { trace: Trace; diagno
       if (!HEADS.includes(head)) throw new Error(`cannot tell what this line is (start with ${HEADS.join("/")})`);
       const { title, source, assumed, words } = readTexts(rest);
       if (assumed) throw new Error("a trace needs sources, not assumptions");
+      if (source && (head === "trace" || head === "req")) throw new Error("source belongs on need, exclude and result lines");
       const attrs = new Map<string, string>(), plain: string[] = [];
       for (const w of words) {
         const m = w.match(/^([a-z]+):(.*)$/);
@@ -54,11 +57,11 @@ export function parseTrace(text: string, file = "trace"): { trace: Trace; diagno
         return plain[0];
       };
       if (head === "trace") {
-        only(1, "option", "release");
+        only(1, "option", "release", "hold");
         if (trace.brief) throw new Error("a file holds one trace");
         const option = attrs.get("option"), release = attrs.get("release");
         if (!option || !release) throw new Error("trace needs: trace <file.brief> option:<ID> release:<.step>");
-        Object.assign(trace, { brief: plain[0], option, release });
+        Object.assign(trace, { brief: plain[0], option, release, hold: items("hold") });
       } else if (head === "need" || head === "exclude") {
         only(1);
         if (!title || !source) throw new Error(`${head} needs a "text" and source "..."`);
@@ -104,6 +107,7 @@ export function checkTrace(brief: Brief, trace: Trace): { result?: Traced; diagn
     for (const n of names) if (!steps.has(n)) diagnostics.push({ level: "error", code: "E003", msg: `${who} names ${n}, which is not a step of option ${trace.option}`, loc });
   };
   known([trace.release], "release:");
+  known(trace.hold, "hold:");
   for (const r of trace.reqs.values()) { known(r.design, `design: of ${r.id}`, r.at); known(r.verify, `verify: of ${r.id}`, r.at); }
   if (diagnostics.length) return { diagnostics };
 
@@ -137,13 +141,18 @@ export function checkTrace(brief: Brief, trace: Trace): { result?: Traced; diagn
     }
   }
   const needed = new Set(option.steps.flatMap((s) => s.needs));
-  for (const [name, s] of steps) if (!needed.has(s.path) && name !== trace.release && !follows(name, trace.release)) gaps.push(`${title(name)} does not wait for ${title(trace.release)}.`);
+  const unordered: Step[] = [];
+  for (const [name, s] of steps) {
+    if (name === trace.release || follows(name, trace.release)) continue;
+    if (trace.hold.includes(name) || !needed.has(s.path)) gaps.push(`${title(name)} does not wait for ${title(trace.release)}.`);
+    else if (!follows(trace.release, name)) unordered.push(s);
+  }
 
   const proven = new Map<string, Proof>();
   for (const p of trace.results) if ((proven.get(p.req)?.day ?? -Infinity) <= p.day) proven.set(p.req, p);
   const named = new Set([trace.release, ...all.flatMap((r) => [...r.design, ...r.verify])]);
   const loose = [...steps].filter(([name]) => !named.has(name)).map(([, s]) => s);
-  return { diagnostics, result: { trace, brief, gaps, steps, proven, loose } };
+  return { diagnostics, result: { trace, brief, gaps, steps, proven, loose, unordered, follows } };
 }
 
 export function traceBlocks(t: Traced): Block[] {
@@ -157,6 +166,7 @@ export function traceBlocks(t: Traced): Block[] {
   p(`Why: ${t.brief.outcome}`);
   p(`${gaps.length ? `${gaps.length} gap${gaps.length === 1 ? "" : "s"} in the trace` : "Every need is traced to a design step and a test"}. ${passed.length} of ${reqs.length} requirements are shown by a result${failed.length ? `, ${failed.length} failed (${failed.map((r) => r.id).join(", ")})` : ""}.`, true);
   if (gaps.length) { h("Gaps"); out.push({ kind: "ul", items: gaps }); }
+  if (t.unordered.length) p(`Steps that can happen before or after "${steps.get(trace.release)!.title}": ${t.unordered.map((s) => s.title).join("; ")}. Name each one that must wait for it in hold:.`);
 
   h("Trace");
   const rows: string[][] = [];
@@ -177,8 +187,9 @@ export function traceBlocks(t: Traced): Block[] {
   if (trace.excluded.size) { h("Checked and not applicable"); out.push({ kind: "ul", items: [...trace.excluded.values()].map((n) => `${n.id}: ${n.title} Source: ${n.source}`) }); }
 
   h("If this step changes, repeat these tests");
+  // A later design step builds on the changed one, so its tests must be repeated too.
   const rerun = (name: string): string[] => {
-    const hit = new Set(reqs.filter((r) => r.design.includes(name)).map((r) => r.id)), queue = [...hit];
+    const hit = new Set(reqs.filter((r) => r.design.some((d) => d === name || t.follows(d, name))).map((r) => r.id)), queue = [...hit];
     for (let id = queue.pop(); id; id = queue.pop()) for (const f of trace.reqs.get(id)!.from) if (trace.reqs.has(f) && !hit.has(f)) { hit.add(f); queue.push(f); }
     return [...new Set(reqs.filter((r) => hit.has(r.id)).flatMap((r) => r.verify))];
   };
