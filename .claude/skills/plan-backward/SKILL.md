@@ -36,6 +36,8 @@ For a product that must meet rules, such as CE marking, start the walk at the ru
 
 ## 4. Improve in rounds
 
+Offer the interactive page: `simulate <file.sim> --work <page.html>`. It shows the goal on top and the biggest rocks as the tallest blocks, and the planner can try changes and correct steps there. Take over the lines they copy back, then run `simulate` again.
+
 Each round:
 
 1. Present the top three levers with their gain and cost, and recommend one. Recommend the largest gain, unless a much cheaper lever gains nearly as much.

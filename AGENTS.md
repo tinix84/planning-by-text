@@ -9,7 +9,7 @@ Planning by Text: a plain-text language and TypeScript tool for resource plannin
 - `node src/cli.ts xlsx <dir> -o plan.xlsx`: spreadsheet export
 - `node src/cli.ts level <dir>`: suggest dates and bookings that fit; writes nothing
 - `node src/cli.ts compare <file.brief>`: compare the options in a brief
-- `node src/cli.ts simulate <file.sim>`: chance to meet the date, and which change helps most
+- `node src/cli.ts simulate <file.sim>`: chance to meet the date, and which change helps most; `--work page.html` writes the interactive page
 - `node src/cli.ts trace <file.trace>`: V-model check from each need to its requirement, design step and test
 - `node src/cli.ts -h`: all commands, including `estimate`, `draft`, `review`, `diff`, `slots`, `history`, `replay`, `pilot`
 - `node src/cli.ts mcp <folder>`: serve the folder to an AI assistant over MCP (stdio)

@@ -7,6 +7,7 @@ import { parseBrief, readTexts, type Brief, type Step } from "./brief.ts";
 import type { Block } from "./brief-view.ts";
 import { fmt, isWorkday, parsePoint } from "./dates.ts";
 import { PATH, tokenize, type Diag, type Loc } from "./parse.ts";
+import { pert, type Pert } from "./pert.ts";
 import { network, schedule, stepDays, type Network, type Work } from "./schedule.ts";
 
 export type Spread = { path: string; low: number; high: number; title: string; at: Loc };
@@ -26,6 +27,7 @@ export type Simulation = {
   sim: Sim; brief: Brief; deadline: number; taken: Lever[]; spent: number; start: Outcome; now: Outcome;
   drivers: Driver[]; uncertainties: Uncertainty[]; effects: Effect[]; rounds: Round[];
   best?: { levers: Lever[]; outcome: Outcome; spent: number; tried: number };
+  pert: Pert; dates: string[]; // the network at the estimates, and the date of each working day in it
 };
 
 const RUNS = 2000;
@@ -137,7 +139,8 @@ export function factor(u: number, low: number, high: number): number {
 
 type Forced = { spread?: string; risk?: string; bad: boolean };
 
-export function simulate(briefText: string, sim: Sim, extra: string[] = []): { result?: Simulation; diagnostics: Diag[] } {
+/** `search: false` leaves out the rounds and the best combination, which take most of the time. */
+export function simulate(briefText: string, sim: Sim, extra: string[] = [], { search = true } = {}): { result?: Simulation; diagnostics: Diag[] } {
   const diagnostics: Diag[] = [];
   const fail = (msg: string, loc?: Loc) => { if (!diagnostics.some((d) => d.msg === msg)) diagnostics.push({ level: "error", code: "E001", msg, loc }); };
   const draws = new Map<string, Float64Array>();
@@ -223,7 +226,11 @@ export function simulate(briefText: string, sim: Sim, extra: string[] = []): { r
   const drivers = [...seen.values()].map((d): Driver => ({ step: d.step, share: d.share / RUNS, work: d.work / d.share, wait: d.wait / d.share }))
     .sort((a, b) => b.share * (b.work + b.wait) - a.share * (a.work + a.wait));
 
-  const { spreads, risks } = read(taken);
+  const { spreads, risks, steps } = read(taken);
+  const days = (s: Step, f: number) => stepDays(s, f) + Math.round((s.lead as number ?? 0) * f);
+  const net = network(steps), shape = pert(net, steps.map((s): Work => ({ days: stepDays(s), wait: s.lead as number ?? 0 })),
+    steps.map((s) => ({ best: days(s, spreads.get(s.path)?.low ?? 1), worst: days(s, spreads.get(s.path)?.high ?? 1) })), new Map(drivers.map((d) => [d.step.path, d.share])));
+  const dates = Array.from({ length: Math.max(...shape.steps.map((s) => Math.max(s.finish, s.latest))) + 1 }, (_, i) => fmt(date(i)));
   const swing = (title: string, key: Omit<Forced, "bad">): Uncertainty => {
     const good = evaluate(taken, { ...key, bad: false }), bad = evaluate(taken, { ...key, bad: true });
     return { title, good: good.outcome.promise, bad: bad.outcome.promise, swing: bad.promised - good.promised };
@@ -248,7 +255,7 @@ export function simulate(briefText: string, sim: Sim, extra: string[] = []): { r
   // One big stone at a time: take the largest effect that the budget allows, then measure everything again.
   const rounds: Round[] = [];
   let set = taken, state = now;
-  while (state.promised > limit) {
+  while (search && state.promised > limit) {
     const next = open.filter((l) => !set.includes(l)).map((l) => effect(l, set, state)).filter((e) => !e.clash && e.affordable && e.days > 0).sort(order)[0];
     if (!next) break;
     set = [...set, next.lever];
@@ -258,7 +265,7 @@ export function simulate(briefText: string, sim: Sim, extra: string[] = []): { r
 
   // Few enough levers to try every combination, so the rounds can be compared with the true best.
   let best: (NonNullable<Simulation["best"]> & { promised: number }) | undefined;
-  if (now.promised > limit && open.length <= MOST_LEVERS) {
+  if (search && now.promised > limit && open.length <= MOST_LEVERS) {
     let tried = 0;
     for (let mask = 0; mask < 1 << open.length; mask++) {
       const added = open.filter((_, i) => mask >> i & 1), levers = [...taken, ...added];
@@ -274,7 +281,7 @@ export function simulate(briefText: string, sim: Sim, extra: string[] = []): { r
     if (best) best.tried = tried;
   }
   if (diagnostics.length) return { diagnostics };
-  return { diagnostics, result: { sim, brief: base.brief, deadline, taken, spent: cost(taken), start: taken.length ? evaluate([]).outcome : now.outcome, now: now.outcome, drivers, uncertainties, effects, rounds, best } };
+  return { diagnostics, result: { sim, brief: base.brief, deadline, taken, spent: cost(taken), start: taken.length ? evaluate([]).outcome : now.outcome, now: now.outcome, drivers, uncertainties, effects, rounds, best, pert: shape, dates } };
 }
 
 export function simulationBlocks(r: Simulation): Block[] {
@@ -291,6 +298,11 @@ export function simulationBlocks(r: Simulation): Block[] {
   p(`${met ? "The date holds" : "The date does not hold"}. Needed by ${fmt(r.deadline)}. The date you can promise with ${sure} confidence is ${fmt(now.promise)}. The chance to make the needed date is ${pct(now.chance)}.`, true);
   p(`Adding up the estimates alone gives ${fmt(now.finish)}. The start is ${fmt(sim.start)}.`);
   if (r.taken.length) p(`Taken so far: ${r.taken.map((l) => `${l.title} (${l.id})`).join("; ")}. Cost: ${money(r.spent)}. Before these changes the promise was ${fmt(r.start.promise)}.`);
+
+  const chain = r.pert.steps.filter((s) => s.slack === 0).sort((a, b) => a.start - b.start || a.finish - b.finish);
+  h("Network (PERT)");
+  p(`Critical path at the estimates: ${chain.map((s) => s.step.title).join(" → ")}. A delay of any of these steps moves the finish.`);
+  out.push({ kind: "network", pert: r.pert, dates: r.dates });
 
   h("What decides the date");
   out.push({ kind: "table", head: ["Step", "Decides the date in", "Work", "Waiting after it"], rows: r.drivers.slice(0, 6).map((d) => [d.step.title, `${pct(d.share)} of runs`, days(d.work), days(d.wait)]) });

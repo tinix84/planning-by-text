@@ -210,6 +210,14 @@ node src/cli.ts simulate examples/house/house.sim --take WINDOWS,TENDER   # what
 node src/cli.ts simulate examples/house/house.sim --take WINDOWS,TENDER --brief improved.brief
 ```
 
+To work on the plan by hand, write the interactive page and open it in a browser:
+
+```sh
+node src/cli.ts simulate examples/board/board.sim --work board.html
+```
+
+The goal is on top and time runs down to the first action. Each block is as tall as the days it takes, and the biggest ones are numbered. "Walk back from the goal" goes from each step to the one before it. Take a change, correct a step or add a missing one, and the dates are calculated again. A third view shows the PERT network with slack and the critical path. Changes on the page are what-ifs: copy the changed lines back to keep them ([ADR 0022](docs/adr/0022-work-on-a-route-in-the-browser.md)). `-o` writes a page to read, which has the PERT network too.
+
 The answer shows the date you can promise, the steps that decide it, the facts worth asking about first, and the changes ranked by effect. Step, `spread` and `risk` lines below a `lever` belong to that lever. Above the first lever, a step line replaces the brief's line for the simulation only, for example to assume an unknown lead time. A spread is a pair of factors on the work and the waiting time. Its draws peak at the estimate. A risk adds working days after its step. Two levers that change the same thing cannot be combined.
 
 Each role counts as one team that does one step at a time. With up to ten open levers, every combination within the budget is tried, so you can see whether taking the largest effect first costs more than needed ([ADR 0020](docs/adr/0020-improve-routes-by-simulation-and-ranked-levers.md)). [The recorded rounds](docs/runs/planning-rounds.md) show a house, a coffee kiosk and an electronic board.

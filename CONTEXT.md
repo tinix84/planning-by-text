@@ -76,6 +76,14 @@ _Avoid_: spread (that always applies)
 One possible change to a route, with its cost, that could bring the outcome forward or make it safer.
 _Avoid_: option (that is a whole route), suggestion
 
+**Critical path**:
+The chain of steps that decides the finish at the estimates. A delay in any of them moves the finish.
+_Avoid_: longest path
+
+**Big rock**:
+One of the few steps that together hold 80% of the time on the chains that decide the date.
+_Avoid_: milestone, bottleneck
+
 **Promised date**:
 The date by which the outcome is reached in an agreed share of simulated runs, normally 80%.
 _Avoid_: estimate, deadline
