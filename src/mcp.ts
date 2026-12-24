@@ -152,7 +152,7 @@ export function createServer(ws: Workspace): McpServer {
 
   server.registerTool("pbt_propose", {
     title: "Propose edits",
-    description: `Collects edits to .pbt, .brief, .past or .slots files in a proposal and returns the changes, the affected tasks and the new problems. The real files stay as they are.
+    description: `Collects edits to .pbt, .brief, .past, .slots or .sim files in a proposal and returns the changes, the affected tasks and the new problems. The real files stay as they are.
 
 Give a title to start, or a proposal ID to refine one. All edits of a call apply, or none. End each changed plan line with "# source: ..." to say where the change comes from. Keep a factual correction and a remedy in separate proposals, so that the planner can accept one without the other.`,
     inputSchema: z.strictObject({
@@ -200,6 +200,12 @@ Give a title to start, or a proposal ID to refine one. All edits of a call apply
     description: "Grounds the efforts of a brief's route steps in finished comparable work, adjusted for the site, and shows the arithmetic.",
     inputSchema: z.strictObject({ brief: file(".brief file"), history: file("Folder with .past files").optional(), proposal: proposalArg }), annotations: reads,
   }, async ({ brief, history, proposal }) => run("estimate", [path(brief), ...(history ? ["--history", history] : [])], proposal));
+
+  server.registerTool("pbt_simulate", {
+    title: "Simulate a route and rank changes",
+    description: "Runs a .sim file: the chance to meet the final date, the steps that decide it, the uncertain facts worth asking about first, and the possible changes ranked by effect. Use take to try changes without editing the file.",
+    inputSchema: z.strictObject({ sim: file(".sim file"), proposal: proposalArg, take: z.array(z.string().regex(/^[\w-]+$/)).max(20).default([]).describe("Lever names to try, on top of those the file already takes") }), annotations: reads,
+  }, async ({ sim, proposal, take }) => run("simulate", [path(sim), ...take.flatMap((t) => ["--take", t])], proposal));
 
   server.registerTool("pbt_draft", {
     title: "Draft a plan from an option",

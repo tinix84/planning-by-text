@@ -1,4 +1,4 @@
-// Planning assistant commands: compare | draft | review | diff | estimate | history | slots | replay | pilot
+// Planning assistant commands: compare | simulate | draft | review | diff | estimate | history | slots | replay | pilot
 // Commands reach files and output only through Io, so the MCP server can run them inside its workspace.
 import { compareBrief, parseBrief, type Brief } from "./brief.ts";
 import { comparisonBlocks, toHtml, toMarkdown } from "./brief-view.ts";
@@ -9,11 +9,13 @@ import { diffPlans, type PlanDiff } from "./diff.ts";
 import { draftPlan, reviewPlan } from "./draft.ts";
 import { estimateBrief, kickoffEvidence, mergeEntries, parseHistory, positive, readCsv, readEntries, variances, writeEntries, type History } from "./history.ts";
 import type { Diag } from "./parse.ts";
+import { applySteps, parseSim, simulate, simulationBlocks } from "./simulate.ts";
 import { checkSlots, parseSlots } from "./slots.ts";
 
 export const ASSISTANT_USAGE = `planning assistant:
   pbt compare  <file.brief> [--set name=number ...] [-o a.html]   compare the options in a brief
   pbt estimate <file.brief> [--history dir]                       ground route efforts in past work
+  pbt simulate <file.sim> [--take ID ...] [-o s.html] [--brief new.brief]  chance to be on time, and what helps most
   pbt draft    <file.brief> --option ID -o dir                    write a draft plan for one option
   pbt review   <dir> --brief file.brief [--history dir]           trace tasks and mandatory conditions
   pbt diff     <dir> <proposed-dir> [--accept]                    show, or accept, a proposed revision
@@ -97,6 +99,23 @@ const COMMANDS: Record<string, Command> = {
       io.print(`+${e.step} "${e.title}"\n  ${e.advice}`);
       for (const t of e.estimate?.trace ?? []) io.print(`    ${t}`);
     }
+    return 0;
+  },
+
+  simulate(argv, io) {
+    const { pos: [file], opt } = parseArgs(argv, 1, { "--take": "value", "-o": "value", "--brief": "value" });
+    const { sim, diagnostics } = parseSim(io.read(file), file);
+    check(diagnostics);
+    const source = join(...file.split(/[\\/]/).slice(0, -1), sim.brief), text = io.read(source);
+    const { result, diagnostics: faults } = simulate(text, sim, (opt.get("--take") ?? []).flatMap((s) => s.split(",")));
+    check(faults);
+    const blocks = simulationBlocks(result!), out = opt.get("-o")?.[0], brief = opt.get("--brief")?.[0];
+    if (brief) {
+      if (io.exists(brief)) throw new Error(`${brief} exists; choose a new file so that no brief is overwritten`);
+      io.write(brief, applySteps(text, sim, result!.taken));
+      io.print(`wrote ${brief} with ${result!.taken.map((l) => l.id).join(", ") || "no lever"}`);
+    }
+    if (out) { io.write(out, toHtml(blocks, result!.brief.title)); io.print(`wrote ${out}`); } else io.print(toMarkdown(blocks));
     return 0;
   },
 

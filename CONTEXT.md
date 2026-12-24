@@ -64,6 +64,22 @@ _Avoid_: score, rating
 Working days that must pass after a step before the next one can start, such as delivery.
 _Avoid_: duration (that is the step itself)
 
+**Spread**:
+How far a step's work and waiting time may fall below or rise above the estimate, as factors.
+_Avoid_: tolerance, buffer
+
+**Risk**:
+An event that may or may not happen and then adds waiting time after a step.
+_Avoid_: spread (that always applies)
+
+**Lever**:
+One possible change to a route, with its cost, that could bring the outcome forward or make it safer.
+_Avoid_: option (that is a whole route), suggestion
+
+**Promised date**:
+The date by which the outcome is reached in an agreed share of simulated runs, normally 80%.
+_Avoid_: estimate, deadline
+
 **Proposal**:
 An edited copy of a plan that changes nothing until the planner accepts it.
 _Avoid_: draft (that is a new plan from a brief)

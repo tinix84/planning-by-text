@@ -16,7 +16,7 @@ export type Preference = { id: string; title: string; measure: string; want: "mi
 export type Given = { id: string; kind: "forecast" | "assume"; title: string; value: number; source?: string; at: Loc };
 export type Figure = { value?: number; basis?: "source" | "assumed"; note?: string; at: Loc };
 export type Step = { path: string; title: string; roles: Node["roles"]; effort?: number; needs: string[]; // needs: full paths
-  checks: string[]; like?: string; lead?: number | "?"; sameDay: boolean };
+  checks: string[]; like?: string; lead?: number | "?"; sameDay: boolean; crew: number };
 export type Fact = { id: string; title: string; value?: string; source?: string; at: Loc }; // no value = still unknown
 export type Option = { id: string; title: string; figures: Map<string, Figure>; steps: Step[]; at: Loc };
 export type Brief = {
@@ -213,7 +213,7 @@ export function parseBrief(text: string, file = "brief"): { brief: Brief; diagno
     for (const step of o.steps) {
       const line = lines.get(step.path);
       if (!line) continue;
-      const { checks, like, lead, same_day } = line.attrs.other;
+      const { checks, like, lead, same_day, crew } = line.attrs.other;
       step.checks = checks?.split(",").filter(Boolean) ?? [];
       for (const c of step.checks) if (!brief.conditions.has(c)) error("E003", `checks: names unknown condition ${c}`, line.at);
       step.like = like;
@@ -221,6 +221,8 @@ export function parseBrief(text: string, file = "brief"): { brief: Brief; diagno
       else if (lead !== undefined) step.lead = lead === "?" ? "?" : parseInt(lead, 10);
       if (same_day !== undefined && same_day !== "yes") error("E001", "same_day: accepts only yes", line.at);
       step.sameDay = same_day === "yes";
+      if (crew !== undefined && !/^[1-9]\d?$/.test(crew)) error("E001", "crew: needs the number of people who work on the step together, such as crew:3", line.at);
+      else if (crew !== undefined) step.crew = +crew;
     }
     if (!o.steps.length) { warn("W203", `option ${o.id} has no steps, so its prerequisites cannot be traced`, o.at); continue; }
     const needed = new Set(o.steps.flatMap((n) => n.needs));
@@ -265,7 +267,7 @@ function routeSteps(model: Model, option: string, error: (code: string, msg: str
   const leaves = (n: Node): Node[] => n.children.length ? n.children.flatMap((c) => leaves(model.nodes.get(c)!)) : [n];
   const steps = new Map<string, Step>();
   const all = [...model.nodes.values()].filter((n) => n.root === option && n.path !== option);
-  for (const n of all) if (!n.children.length) steps.set(n.path, { path: n.path, title: n.title ?? n.path, roles: n.roles, effort: n.effort, needs: [], checks: [], sameDay: false });
+  for (const n of all) if (!n.children.length) steps.set(n.path, { path: n.path, title: n.title ?? n.path, roles: n.roles, effort: n.effort, needs: [], checks: [], sameDay: false, crew: 1 });
   for (const n of all) for (const ref of n.after) {
     const path = resolveRef(n.path, ref), target = model.nodes.get(path);
     if (!target || target.root !== option || path === option) { error("E006", `after:${ref} -> +${path} is not a step of option ${option}`, n.decl); continue; }

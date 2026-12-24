@@ -26,6 +26,7 @@ Work in one `.brief` file. `examples/coffee/kiosk.brief` shows every kind of lin
 3. Give each step a role (`?ROLE`) and an effort (`~2h`). Leave the effort out when you have no basis for it.
    - `checks:rush,decaf` on the step that tests those mandatory conditions. Every condition needs one.
    - `lead:5d` when followers must wait working days after the step, such as delivery. `lead:?` while unknown.
+   - `crew:3` when three people work on the step together. The effort stays the total for all of them.
    - `same_day:yes` when the step happens on the day of the step that needs it, such as brewing before a trial.
    - `like:<kind>` to name comparable past work.
 4. Give every option a `value` line for every measure:
@@ -46,6 +47,7 @@ Work in one `.brief` file. `examples/coffee/kiosk.brief` shows every kind of lin
 
 1. Run `pbt estimate <file> --history <folder>`. Use its figure, quote its trace, and keep a range as a range.
 2. Without a record, keep the effort provisional and pass on what would settle it.
+3. When the date matters, test the selected option with `pbt simulate` before drafting it, and improve it in rounds. Follow `.claude/skills/plan-backward/SKILL.md` from step 3.
 
 ## 5. Draft the selected option
 

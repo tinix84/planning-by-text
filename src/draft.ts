@@ -13,6 +13,10 @@ const back = (day: number, workdays: number): number => {
   return day;
 };
 
+/** Whole working days of a step when its crew works together. `factor` stretches the effort in a simulation. */
+export const workingDays = (step: Step, factor = 1): number =>
+  Math.max(1, Math.ceil((step.effort ?? 0) * factor / (HOURS_PER_DAY * step.crew) - 1e-9));
+
 /** Latest dates that still meet the deadline. Steps last whole working days. */
 export function scheduleBackward(steps: Step[], deadline: number): Map<string, Slot> {
   const followers = new Map<string, Step[]>(steps.map((s) => [s.path, []]));
@@ -24,7 +28,7 @@ export function scheduleBackward(steps: Step[], deadline: number): Map<string, S
     const next = followers.get(step.path)!.map(place);
     const wait = typeof step.lead === "number" ? step.lead : 0;
     const e = !next.length ? deadline : step.sameDay ? Math.min(...next.map((n) => n.s)) : back(Math.min(...next.map((n) => n.s)), 1 + wait);
-    const days = Math.max(1, Math.ceil((step.effort ?? 0) / HOURS_PER_DAY));
+    const days = workingDays(step);
     const slot = { s: back(e, days - 1), e, open: step.lead === "?" || next.some((n) => n.open) };
     out.set(step.path, slot);
     return slot;

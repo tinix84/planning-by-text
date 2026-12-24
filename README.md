@@ -184,8 +184,33 @@ node src/cli.ts history  history --import hours.xlsx              # repeated imp
 | `fact outlet yes`, `no` or `?` | site condition that past lessons may depend on |
 | `checks:rush,decaf` on a step | mandatory conditions this step tests |
 | `lead:5d` or `lead:?` on a step | working days that followers wait after it |
+| `crew:3` on a step | three people work on it together; the effort is their total |
 | `same_day:yes` on a step | done on the day of the step that needs it |
 | `like:machine_setup` on a step | kind of past work to compare with |
+
+### Is the date realistic, and what would help most?
+
+A `.sim` file names a route, says what is uncertain, and lists changes you could make:
+
+```
+simulate house.brief option:MASONRY start:2027-01-04 confidence:80%
+budget 35000 unit:CHF
+spread +MASONRY.permit 0.8..1.5 "Speed of the permit office" assumed "Depends on the town"
+risk OBJECTION +MASONRY.permit 30% +40d "A neighbour objects" assumed "Not asked yet"
+lever TENDER "Get quotes while the permit office decides" cost:0 assumed "Quotes stay valid"
++MASONRY.tender "Get quotes" ~80h ?ARCH lead:20d after:.design     # replaces this step when the lever is taken
+take TENDER source "Family meeting, 5 January"                     # decided
+```
+
+```sh
+node src/cli.ts simulate examples/house/house.sim                         # nothing is saved
+node src/cli.ts simulate examples/house/house.sim --take WINDOWS,TENDER   # what-if
+node src/cli.ts simulate examples/house/house.sim --take WINDOWS,TENDER --brief improved.brief
+```
+
+The answer shows the date you can promise, the steps that decide it, the facts worth asking about first, and the changes ranked by effect. Step, `spread` and `risk` lines below a `lever` belong to that lever. Above the first lever, a step line replaces the brief's line for the simulation only, for example to assume an unknown lead time. A spread is a pair of factors on the work and the waiting time. Its draws peak at the estimate. A risk adds working days after its step. Two levers that change the same thing cannot be combined.
+
+Each role counts as one team that does one step at a time. With up to ten open levers, every combination within the budget is tried, so you can see whether taking the largest effect first costs more than needed ([ADR 0020](docs/adr/0020-improve-routes-by-simulation-and-ranked-levers.md)). [The recorded rounds](docs/runs/planning-rounds.md) show a house and a coffee kiosk.
 
 Past work lives in a folder of `.past` files plus the imported `actuals.csv`:
 
