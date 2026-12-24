@@ -51,7 +51,7 @@ Work in one `.brief` file. `examples/coffee/kiosk.brief` shows every kind of lin
 
 ## 5. Draft the selected option
 
-1. Run `pbt draft <file> --option <ID> -o <new folder>`. It schedules backward from the date in the brief. Report everything under "Still open".
+1. Run `pbt draft <file> --option <ID> -o <new folder>`. Add `--start <date>` when the planner knows the day the work begins, and always after `pbt simulate`: each task then gets the dates it should happen on, and `start_by:` with its latest start. Without it, the draft shows only the latest dates, which leave no margin. `--start` needs every lead time. Report everything under "Still open".
 2. Run `pbt lint` and `pbt review <folder> --brief <file>`. Fix untraced tasks and gaps. Read the trial's title too: the tool sees `checks:`, not whether the instructions really include the decaf orders.
 3. Do not write bookings. People are committed by their line manager (ADR 0007).
 4. For an event with clock times, write a `.slots` file and run `pbt slots`. Say whether each resource is free, requested, confirmed or unknown.

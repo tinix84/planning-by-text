@@ -12,7 +12,7 @@ Turn the chosen option into a plan that can be reviewed.
 
 ## Process
 
-1. Run `node src/cli.ts draft <brief> --option <ID> -o icm/stages/05-draft/output/<run>/plan`. The folder must be new.
+1. Run `node src/cli.ts draft <brief> --option <ID> -o icm/stages/05-draft/output/<run>/plan`. The folder must be new. Add `--start <date>` when the start day is known.
 2. Run `node src/cli.ts lint <plan>` and `node src/cli.ts review <plan> --brief <brief>`. Fix what they report.
 3. If an event needs clock times, write `<run>.slots` and run `node src/cli.ts slots <file>`.
 

@@ -9,7 +9,8 @@ import { judgePilot, readPilot, replay, score, PILOT_COLUMNS } from "../src/benc
 import { compile } from "../src/compile.ts";
 import { fmt } from "../src/dates.ts";
 import { diffPlans } from "../src/diff.ts";
-import { draftPlan, reviewPlan, scheduleBackward } from "../src/draft.ts";
+import { draftPlan, reviewPlan } from "../src/draft.ts";
+import { scheduleBackward } from "../src/schedule.ts";
 import { estimateBrief, estimateFrom, kickoffEvidence, mergeEntries, parseHistory, readEntries, variances } from "../src/history.ts";
 import { checkSlots, parseSlots } from "../src/slots.ts";
 

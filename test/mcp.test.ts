@@ -88,6 +88,10 @@ test("a brief and past work can be edited and used inside a proposal", async () 
   assert.match(await call("pbt_import_hours", { folder: "from-excel", file: "coffee/imports/hours.xlsx" }), /2 entries added/);
   await call("pbt_import_hours", { folder: "from-excel", file: "../hours.xlsx" }, true);
   assert.match(await call("pbt_slots", { file: "coffee/trial.slots" }), /conflict/);
+  await call("pbt_propose", { proposal: id, edits: [{ file: brief, old_text: '"Order the batch brewer" ~0.5h ?BUY lead:?', new_text: '"Order the batch brewer" ~0.5h ?BUY lead:8d' }] });
+  await call("pbt_accept", { proposal: id, approval: "ok" });
+  await call("pbt_draft", { brief, option: "BATCH", folder: "coffee/dated", start: "2027-08-09" });
+  assert.match(await call("pbt_read", { file: "coffee/dated/projects/KIOSK.pbt" }), /KIOSK\.order .* 2027-08-09 start_by:2027-08-/);
   assert.match(await call("pbt_simulate", { sim: "coffee/kiosk.sim" }), /The date does not hold/);
   assert.match(await call("pbt_simulate", { sim: "coffee/kiosk.sim", take: ["BORROW", "OUTLET"] }), /The date holds/);
   const page = (await call("pbt_report", { plan: "basic" })).replace("Wrote ", "");

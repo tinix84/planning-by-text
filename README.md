@@ -169,7 +169,8 @@ An option is infeasible when a sourced figure misses a mandatory condition. It i
 
 ```sh
 node src/cli.ts estimate kiosk.brief --history history            # ground efforts in past work
-node src/cli.ts draft    kiosk.brief --option BATCH -o plan       # schedule backward from the final date
+node src/cli.ts draft    kiosk.brief --option BATCH -o plan       # latest dates, backward from the final date
+node src/cli.ts draft    kiosk.brief --option BATCH -o plan --start 2027-08-09   # when to start each step
 node src/cli.ts review   plan --brief kiosk.brief --history history
 node src/cli.ts diff     plan proposed                            # nothing is saved without --accept
 node src/cli.ts slots    trial.slots                              # clock times for one event
@@ -180,6 +181,7 @@ node src/cli.ts history  history --import hours.xlsx              # repeated imp
 
 | In a brief | Meaning |
 |---|---|
+| `start_by:2027-08-27` on a drafted task | its latest start that can still meet the final date, with no margin left |
 | `must opening by 2027-09-01 "..."` | final date; the draft works backward from it |
 | `fact outlet yes`, `no` or `?` | site condition that past lessons may depend on |
 | `checks:rush,decaf` on a step | mandatory conditions this step tests |

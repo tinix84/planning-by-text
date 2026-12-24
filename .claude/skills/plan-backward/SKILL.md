@@ -43,5 +43,5 @@ If no combination holds the date, say so. Go back to the WHY: move the date, dro
 ## 5. Hand over
 
 1. `simulate ... --brief <new.brief>` writes the brief with the chosen steps. Add the cost of the levers to its price and run `compare` again.
-2. `draft` and `review` the new brief. The draft shows the latest dates that still work. Start earlier, on the start day of the simulation, or the safety margin is gone.
+2. `draft --start <start day of the simulation>` and `review` the new brief. Each task shows when to start it. `start_by:` is the latest start without any margin; never present it as the plan.
 3. Tell the planner the promised date, what still threatens it most, and the first action.
