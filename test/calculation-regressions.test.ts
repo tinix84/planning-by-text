@@ -194,3 +194,57 @@ test("dependency cycles keep their tasks and descendants out of demand", () => {
   assert.equal(demand(r), 0);
   assert.ok(treeRows(r.model).filter((x) => x.path !== "ALPHA").every((x) => x.window === ""));
 });
+
+const supplyOf = (r: Result, role: string) => roleRows(r.model).find((x) => x.role === role)?.supply.reduce((a, b) => a + b, 0) ?? 0;
+const near = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} is not ${expected}`);
+const sam = "person @sam role:HW,TEST loc:TEST\n";
+
+test("a task booking supplies the role that the task needs", () => {
+  const r = run(sam + "+ALPHA.check ~100h ?TEST 2024-01\n@sam +ALPHA.check 50% 2024-01");
+  near(supplyOf(r, "TEST"), 115);
+  near(supplyOf(r, "HW"), 0);
+  assert.ok(!r.diagnostics.some((d) => d.code === "W104"));
+});
+
+test("a task booking supplies the primary role when the person lacks the needed one", () => {
+  const r = run("+ALPHA.check ~100h ?TEST 2024-01\n@alice +ALPHA.check 50% 2024-01");
+  near(supplyOf(r, "HW"), 115);
+  assert.ok(r.diagnostics.some((d) => d.code === "W104" && d.msg.includes("?TEST")));
+});
+
+test("a task that needs several of a person's roles divides the hours by its shares", () => {
+  const r = run(sam + "+ALPHA.check ~100h ?TEST:60% ?HW:20% ?SYS:20% 2024-01\n@sam +ALPHA.check 100% 2024-01");
+  near(supplyOf(r, "TEST"), 230 * 0.75);
+  near(supplyOf(r, "HW"), 230 * 0.25);
+});
+
+test("a pool supplies the primary role while its pin supplies the pinned task's role", () => {
+  const r = run(sam + "+ALPHA.check ~50h ?TEST 2024-01\n@sam +ALPHA 100% 2024-01\n@sam +ALPHA.check 40% 2024-01");
+  near(supplyOf(r, "TEST"), 92);
+  near(supplyOf(r, "HW"), 138);
+});
+
+test("hours booked without capacity load the person but cover no demand", () => {
+  const r = run("+ALPHA.task ~100h ?HW 2024-01\n@alice cap:0% 2024-01\n@alice +ALPHA.task 100% 2024-01");
+  near(cell(r).hours, 230);
+  near(supplyOf(r, "HW"), 0);
+  assert.ok(r.diagnostics.some((d) => d.code === "W102"));
+  assert.ok(r.diagnostics.some((d) => d.code === "W104" && d.msg.includes("short 100 h")));
+});
+
+test("days without capacity are left out even when the rest of the month is worked", () => {
+  const r = run("@alice cap:0% 2024-01-01..2024-01-11\n@alice +ALPHA 100% 2024-01"); // 9 of 23 working days
+  near(supplyOf(r, "HW"), 140);
+});
+
+test("bookings that have passed do not cover remaining work", () => {
+  const plan = "+ALPHA.task ~400h left:150h ?HW 2024-01\n@alice +ALPHA.task 100% 2024-01";
+  const r = run(plan, dayNum(2024, 1, 18)); // 10 of 23 working days are left, so 100 h
+  assert.ok(r.diagnostics.some((d) => d.code === "W104" && d.msg.includes("short 50 h")));
+  near(roleRows(r.model)[0].gap[0], 50);
+});
+
+test("work without stated progress keeps the monthly comparison at any as-of date", () => {
+  const plan = "+ALPHA.task ~100h ?HW 2024-01\n@alice +ALPHA.task 100% 2024-01-15..2024-01-31";
+  assert.ok(!run(plan, dayNum(2024, 1, 10)).diagnostics.some((d) => d.code === "W104"));
+});

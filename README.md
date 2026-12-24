@@ -86,25 +86,21 @@ project +ALPHA "Alpha charger" 2024-01..2024-06 loc:CH role:POW ~1000h
 
 Task effort and `left:` use the node calendar for days and person-months. Without a selected calendar, defaults are 8 h/day and 164 h/month. Declare each selected calendar in the registry. Booking hours use the person's calendar.
 
-All active bookings count as forecast supply. The report separates confirmed, requested, and unspecified hours. Pins retain their status while consuming their pool. Spreadsheet Hours includes the same status totals.
+All active bookings count as forecast supply. A booking on a task supplies the role that the task needs, if the person has that role. Other bookings supply the person's primary role. Hours booked while someone has no capacity stay visible but cover no demand. With `--as-of`, only bookings from that date on cover work with `left:` or `done:`. The report separates confirmed, requested, and unspecified hours. Pins retain their status while consuming their pool. Spreadsheet Hours includes the same status totals.
 
 To confirm a request, add the same booking under `teams/` or use `status:confirmed`. Each confirmation replaces one request with identical person, path, percentage, and resolved dates. Partial matches stay separate. I202 identifies the replaced request. Source files retain both lines, while calculated views count the active confirmation once.
 
 ## Usage
 
-In the HTML report, click a person's name to expand their bookings and work paths. Click a project in the project balance, or **Resources** beneath a work-tree root, to see its booked people. Each entry shows booked hours over its date range, percentage, resolved dates, booking status, and pool/pin context. Pins consume their pool, so their hours are included in the pool's hours. Monthly load cells show percentages with the percent sign. Expanders also work with the keyboard. Project pools retain unspecified task assignments. Scenario reports can display an explicit list of unverified assumptions.
+The HTML report opens with its conclusion: who is overbooked, which roles lack hours, and any errors in the files. Click a finding to jump to the row behind it. Three views follow:
 
-Expanding a person also shows one row per project, with allocated hours aligned under each month. These rows use the effective load, so pins consume their pool and do not add duplicate hours. Hover over a monthly value to see its booking status breakdown.
+- **People** shows booked hours as a share of capacity per month. Expand a person to see hours per project, then per booked task. A pin counts inside its pool, so hours never appear twice.
+- **Projects** shows the hours missing per month. Expand a project to see each role and the people booked. A project keeps a role's gap even when its total booked hours cover the total need.
+- **Schedule** shows the work tree as a timeline, with dates, estimate, hours left, roles and predecessors.
 
-Expand a project beneath a person to see their booked task paths, titles, and monthly hours. Remaining project and section pool hours have separate labels. Only recorded booking paths appear. Projects without descendant bookings show **No task bookings**. Collapsing a person hides the task rows and retains each project's expansion state.
+Search matches names, paths, titles and roles in every view, and keeps the parents of each match visible. **Only problems** keeps overbooked people, projects with gaps, and work without possible dates. Hover over a month to see confirmed, requested and unspecified hours. The linter's messages, with codes and line numbers, are at the bottom. Scenario reports can carry a list of unverified assumptions.
 
-Use **Expand all** above the person table to show every person, project, and booked task. **Collapse all** returns to person summaries. Both controls preserve the current filter. The work tree has separate bulk controls.
-
-The demand/supply table shows one total row per project. Click **Roles** to expand the monthly role breakdown. Red project cells retain individual role-shortfall signals, including when the total supply covers the total demand. The text filter also matches collapsed roles.
-
-The work tree starts with roots only. Click a root or section name to show its immediate children. **Expand all** opens every branch. **Collapse all** returns to the project overview. Both controls respect the current filter. A counter shows the visible work items. Each branch has its own expansion state. Search reveals matching paths and their ancestors. Clearing search restores normal expansion choices. Resource dropdowns remain independent of tree expansion.
-
-Expanding a project in the balance table shows its booked people and work breakdown, including titles, effort, remaining effort, roles, and dates. Projects without bookings are explicitly unassigned. Projects without task records say so. The work tree shows remaining effort even when it equals the estimate. Missing estimates are labeled **Not estimated**. Explicit zero estimates remain zero.
+Try it on the invented plans in [`examples/`](examples/README.md).
 
 Requires Node 22.18+ (TypeScript runs natively, no build step).
 
@@ -119,7 +115,7 @@ npm test
 Migrating legacy data (`resources.md` allocation list + effort spreadsheet):
 
 ```sh
-node tools/import-legacy.ts resources.md effort.xlsx -o data/plan [--root OBC7B] [--window 2025-01..2025-12]
+node tools/import-legacy.ts resources.md effort.xlsx -o data/plan [--root ROOT] [--window 2025-01..2025-12]
 node src/cli.ts lint data/plan
 ```
 
@@ -265,6 +261,7 @@ Then ask, for example: "Who is overbooked in March? Propose a way to fix it."
 ## Docs
 
 - `CONTEXT.md`: vocabulary
+- `examples/`: invented plans to try
 - `docs/adr/`: design decisions and their reasons
 - `.scratch/pbt-design/map.md`: design map, decisions and open questions
 - `.scratch/pbt-v1/`: v1 spec and tickets

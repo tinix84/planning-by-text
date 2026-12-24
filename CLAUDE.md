@@ -27,4 +27,8 @@ See `docs/agents/domain.md`.
 | 2026-11-06 | [0012: Separate qualification profiles from planning roles](docs/adr/0012-separate-qualification-profiles-from-planning-roles.md) |
 | 2026-12-23 | [0013: Compare alternatives in a brief file](docs/adr/0013-compare-alternatives-in-a-brief-file.md) |
 | 2026-12-23 | [0014: Assistant proposes, the planner accepts](docs/adr/0014-assistant-proposes-planner-accepts.md) |
+| 2026-12-23 | [0015: Supply follows the booked task](docs/adr/0015-supply-follows-the-booked-task.md) |
+| 2026-12-23 | [0016: Browser changes are what-ifs until accepted](docs/adr/0016-browser-changes-are-what-ifs.md) |
+| 2026-12-23 | [0017: Leveling stays inside available slack](docs/adr/0017-leveling-stays-inside-slack.md) |
+| 2026-12-23 | [0018: Actual hours use a neutral CSV and a mapping file](docs/adr/0018-actual-hours-use-a-neutral-csv.md) |
 | 2026-12-23 | [0019: Edit plans over MCP, through proposals](docs/adr/0019-edit-plans-over-mcp-through-proposals.md) |

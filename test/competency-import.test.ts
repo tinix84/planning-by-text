@@ -43,8 +43,7 @@ test("matrix CLI imports clean headers, minimums and named assessments into a se
   const { model, diagnostics } = compile(readPlan(plan));
   assert.deepEqual(diagnostics.filter((d) => d.level === "error"), []);
   assert.equal(profileRows(model, "Senior_HW")[0].coverage, 0.5);
-  assert.match(renderReport(model, diagnostics), /<th>Profile<\/th>/);
-  assert.match(renderReport(model, diagnostics), /<td class="mono">Senior_HW<\/td>/);
+  assert.match(renderReport(model, diagnostics), /needs Senior/);
   const exported = join(dir, "profile-report.xlsx");
   await writeXlsx(model, diagnostics, exported);
   const exportedWb = new ExcelJS.Workbook();

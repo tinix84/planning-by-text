@@ -15,7 +15,7 @@ A top-level node of the work tree (a customer project, a technology programme, a
 _Avoid_: project (when the tree level matters), program
 
 **Node**:
-Any element of the work tree, addressed by a dotted **path** such as `OBC7.NACS.flt_test`; a root is a node with no parent.
+Any element of the work tree, addressed by a dotted **path** such as `ALPHA.filter.test`; a root is a node with no parent.
 _Avoid_: item, element, WBS entry
 
 **Task**:
@@ -83,7 +83,7 @@ The hours a task still needs from now on, as judged by the people doing it; repl
 _Avoid_: ETC, to-go, backlog
 
 **Role**:
-A kind of skill that supplies or demands hours (POW, DSP, CONN.SW); people have a primary role and optional secondary roles.
+A kind of skill that supplies or demands hours (POW, DSP, CONN.SW); people have a primary role and optional secondary roles. A booking on a task supplies a role that the task needs and the person has; any other booking supplies the primary role.
 _Avoid_: function, discipline, competence
 
 **Competency**:

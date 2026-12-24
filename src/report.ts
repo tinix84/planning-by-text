@@ -1,220 +1,265 @@
-// Self-contained HTML report: inline CSS + a tiny filter script, light and dark.
+// Self-contained HTML report: conclusions first, then three views (people, projects, schedule) built from one tree-table.
 import type { Diag } from "./parse.ts";
-import type { Booking, Model } from "./compile.ts";
-import { fmt } from "./dates.ts";
-import { loadPct, loadRows, monthHeaders, roleRows, treeRows } from "./views.ts";
+import { compactMonths, type Booking, type Model } from "./compile.ts";
+import { dayNum, fmt, monthEnd, monthKey, monthLabel, monthStart } from "./dates.ts";
+import { loadPct, loadRows, roleRows, treeRows } from "./views.ts";
+import { reportScript, reportStyle } from "./report-assets.ts";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-const r0 = (x: number) => Math.round(x).toString();
+const hours = (x: number) => Math.round(x).toLocaleString("en-US");
+const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const GAP = 0.5; // hours; the same tolerance as the linter
+const NO_ROLE = "(no role)";
+
+/** 2027-01-01..2027-03-31 → "Jan–Mar 2027"; partial months keep their exact days. */
+export function periodText(s: number, e: number): string {
+  const a = monthKey(s), b = monthKey(e);
+  if (s !== monthStart(a) || e !== monthEnd(b)) return s === e ? fmt(s) : `${fmt(s)} to ${fmt(e)}`;
+  const [ya, ma] = monthLabel(a).split("-"), [yb, mb] = monthLabel(b).split("-");
+  if (a === b) return `${MON[+ma - 1]} ${ya}`;
+  return ya === yb ? `${MON[+ma - 1]}–${MON[+mb - 1]} ${ya}` : `${MON[+ma - 1]} ${ya}–${MON[+mb - 1]} ${yb}`;
+}
+const monthsText = (keys: number[]): string => compactMonths(keys.map(monthLabel)).split(", ").map((part) => {
+  const [a, b = a] = part.split("..");
+  const key = (l: string) => keys.find((k) => monthLabel(k) === l)!;
+  return periodText(monthStart(key(a)), monthEnd(key(b)));
+}).join(", ");
+
+type Row = { key: string; parent?: string; label: string; sub?: string; cells: string; branch: boolean; depth: number; flag?: boolean; attrs?: string; search: string };
+
+/** One row of any view. Rows form a tree through data-key and data-parent. */
+function treeRow(r: Row): string {
+  const name = r.branch
+    ? `<button type="button" class="toggle" aria-expanded="false"><i aria-hidden="true"></i><span>${r.label}</span></button>`
+    : `<span class="leaf">${r.label}</span>`;
+  return `<tr class="d${Math.min(r.depth, 5)}" data-key="${esc(r.key)}"${r.parent ? ` data-parent="${esc(r.parent)}" hidden` : ""}${r.flag ? " data-flag" : ""} data-search="${esc(r.search.toLowerCase())}"${r.attrs ? " " + r.attrs : ""}><th scope="row">${name}${r.sub ? `<small>${r.sub}</small>` : ""}</th>${r.cells}</tr>`;
+}
+
+/** Year row above month row. `lead` holds the header cells left of the months. */
+function monthHead(months: number[], lead: string[]): string {
+  const years: [string, number][] = [];
+  for (const m of months) {
+    const y = monthLabel(m).slice(0, 4), last = years[years.length - 1];
+    if (last?.[0] === y) last[1]++; else years.push([y, 1]);
+  }
+  return `<thead><tr>${lead.map((l) => `<th rowspan="2" scope="col"${/ h$/.test(l) ? " class=num" : ""}>${l}</th>`).join("")}${years.map(([y, n]) => `<th class="year" colspan="${n}">${y}</th>`).join("")}</tr>` +
+    `<tr>${months.map((m) => `<th class="m" scope="col">${MON[+monthLabel(m).slice(5) - 1]}</th>`).join("")}</tr></thead>`;
+}
+
+const tools = (view: string, note: string) =>
+  `<div class="tools"><button type="button" data-expand="${view}">Expand all</button><button type="button" data-collapse="${view}">Collapse all</button><p>${note}</p></div>`;
 
 export function renderReport(model: Model, diags: Diag[], opts: { title?: string; generated?: string; assumptions?: string[] } = {}): string {
-  const months = monthHeaders(model);
-  const mh = months.map((m) => `<th class="m">${m.slice(2)}</th>`).join("");
-  const counts = { error: 0, warning: 0, info: 0 };
-  for (const d of diags) counts[d.level]++;
-  const workRows = treeRows(model);
-  const estimateCache = new Map<string, boolean>();
-  const hasEstimate = (path: string): boolean => {
-    if (estimateCache.has(path)) return estimateCache.get(path)!;
-    const n = model.nodes.get(path)!;
-    const value = n.effort !== undefined || n.children.some(hasEstimate);
-    estimateCache.set(path, value);
-    return value;
-  };
+  const months = model.months;
+  const nodeOf = (path: string) => model.nodes.get(path)!;
+  const named = (path: string) => { const t = model.nodes.get(path)?.title; return t ? `${esc(t)} <code>+${esc(path)}</code>` : `<code>+${esc(path)}</code>`; };
+  const roleName = (id: string) => id === NO_ROLE ? "No role stated" : model.roleTitles.has(id) ? `${esc(model.roleTitles.get(id)!)} <code>${esc(id)}</code>` : `<code>${esc(id)}</code>`;
+  const roleText = (id: string) => id === NO_ROLE ? "no stated role" : model.roleTitles.get(id) ?? id;
+  const personName = (id: string) => model.persons.get(id)?.name ?? id;
+  const bookingsOf = new Map<string, Booking[]>();
+  for (const b of model.bookings) bookingsOf.set(b.person, [...(bookingsOf.get(b.person) ?? []), b]);
+  const bookingText = (b: Booking) => `${Math.round(b.pct * 1000) / 10}% · ${periodText(b.s, b.e)} · ${hours([...b.hours.values()].reduce((a, h) => a + h, 0))} h · ${b.status}`;
 
-  const byPerson = new Map<string, Booking[]>();
-  for (const b of model.bookings) {
-    if (!byPerson.has(b.person)) byPerson.set(b.person, []);
-    byPerson.get(b.person)!.push(b);
-  }
-  const bookingInfo = (b: Booking): string => {
-    const node = model.nodes.get(b.path);
-    const pin = (byPerson.get(b.person) ?? []).some(parent => b.path.startsWith(parent.path + ".") && b.s <= parent.e && parent.s <= b.e);
-    const kind = pin ? "pin" : node?.children.length ? "pool" : b.path === node?.root ? "project booking" : "booking";
-    const hours = [...b.hours.values()].reduce((sum, h) => sum + h, 0);
-    return `<span class="mono">+${esc(b.path)}</span> <strong class="booking-hours">${r0(hours)} h booked</strong>${node?.title ? ` — ${esc(node.title)}` : ""}<small>${Math.round(b.pct * 1000) / 10}% · ${fmt(b.s)}..${fmt(b.e)} · ${esc(b.status)} · ${kind}</small>`;
-  };
-  const personDetails = (id: string, name: string): string => {
-    const bookings = byPerson.get(id) ?? [];
-    const body = bookings.length ? `<ul>${bookings.map(b => `<li>${bookingInfo(b)}</li>`).join("")}</ul>` : "<p>No bookings recorded.</p>";
-    return `<details class="drill" data-person="${esc(id)}"><summary>${esc(name)}</summary><div class="drill-body">${body}<p>Hours cover each booking's date range. Project bookings and pools do not identify individual task assignments. Pins consume their pool.</p></div></details>`;
-  };
-  const projectDetails = (path: string, label = `+${path}`, showWork = true): string => {
-    const bookings = model.bookings.filter(b => b.path === path || b.path.startsWith(path + "."));
-    const body = bookings.length ? `<ul>${bookings.map(b => `<li><strong>${esc(model.persons.get(b.person)?.name ?? b.person)}</strong> <span class="mono">@${esc(b.person)}</span><br>${bookingInfo(b)}</li>`).join("")}</ul>` : "<p class=unassigned>No bookings recorded. No people are assigned to this project.</p>";
-    const descendants = showWork ? workRows.filter(t => t.path.startsWith(path + ".")) : [];
-    const work = !showWork ? "" : `<h4>Work breakdown (${descendants.length} items)</h4>` + (descendants.length
-      ? `<ul>${descendants.map(t => {
-        const node = model.nodes.get(t.path)!;
-        const effort = hasEstimate(t.path) ? `${r0(t.effort)} h effort · ${r0(t.remaining)} h remaining` : "Effort not estimated";
-        return `<li data-project-work="${esc(t.path)}" style="margin-left:${Math.max(0, t.depth - path.split(".").length) * 12}px"><span class="mono">+${esc(t.path)}</span>${t.title ? `<br><strong>${esc(t.title)}</strong>` : ""}<small>${node.children.length ? "Section" : "Task"} · ${effort}<br>${esc(t.roles || "Role not specified")} · ${esc(t.window || (node.emptyWindow ? "Blocked window" : "No window"))}</small></li>`;
-      }).join("")}</ul>` : "<p>No task breakdown is recorded for this project.</p>");
-    return `<details class="drill" data-project="${esc(path)}"><summary>${esc(label)}</summary><div class="drill-body"><h4>Booked people</h4>${body}${work}<p>Hours cover each booking's date range. Booking percentages are shares of full time. Pins consume their pool.</p></div></details>`;
-  };
-  const assumptions = opts.assumptions?.length
-    ? `<aside class="assumptions"><details open><summary>Scenario assumptions — unverified (${opts.assumptions.length})</summary><ul>${opts.assumptions.map(a => `<li>${esc(a)}</li>`).join("")}</ul></details></aside>` : "";
+  type Part = { hours: number; status: Booking["status"] };
+  const hourCells = (label: string, partsAt: (month: number) => Part[]) => months.map((k) => {
+    const parts = partsAt(k).filter((p) => p.hours > 0);
+    const by = (s?: Booking["status"]) => parts.reduce((sum, p) => sum + (!s || p.status === s ? p.hours : 0), 0);
+    const total = by();
+    const tip = `${label}, ${monthsText([k])}: ${hours(total)} h\n${hours(by("confirmed"))} h confirmed · ${hours(by("requested"))} h requested · ${hours(by("unspecified"))} h unspecified`;
+    return `<td class="n${by("requested") ? " asked" : ""}" data-month="${monthLabel(k)}" data-hours="${total}"${total ? ` data-tip="${esc(tip)}"` : ""}>${total ? hours(total) : ""}</td>`;
+  }).join("");
 
-  const diagRows = diags.map((d) =>
-    `<tr class="f lv-${d.level}"><td><span class="tag ${d.level}">${d.code}</span></td><td class="mono">${esc(d.loc ? `${d.loc.file}:${d.loc.line}` : "")}</td><td>${esc(d.msg)}</td></tr>`).join("");
-
-  const heat = loadRows(model).map((r, personIndex) => {
-    const cells = r.cells.map((c) => {
+  // People: load per month, then projects, then booked paths.
+  const people = loadRows(model);
+  const over = people.map((r) => {
+    const late = months.filter((_, i) => { const c = r.cells[i]; return !!c && c.hours > c.capHours + GAP; });
+    const away = months.filter((_, i) => { const c = r.cells[i]; return !!c && c.hours > GAP && c.capHours === 0; });
+    const peak = Math.max(0, ...r.cells.map((c) => c && c.capHours > 0 ? c.hours / c.capHours : 0));
+    return { r, late, away, peak };
+  }).filter((x) => x.late.length).sort((a, b) => b.away.length - a.away.length || b.peak - a.peak);
+  const isOver = new Set(over.map((x) => x.r.person));
+  const peopleRows = people.map((r) => {
+    const cells = r.cells.map((c, i) => {
       const p = loadPct(c);
-      if (p === undefined) return `<td class="h z"></td>`;
-      const band = !isFinite(p) ? "x" : p > 1.005 ? "o" : p >= 0.8 ? "f" : "u";
-      const tip = `${r.person} — ${r0(c!.hours)} h of ${r0(c!.capHours)} h` +
-        `\n${r0(c!.confirmed)} h confirmed · ${r0(c!.requested)} h requested · ${r0(c!.unspecified)} h unspecified\n` +
-        c!.parts.filter((x) => x.hours > 0).map((x) => `+${x.path}: ${r0(x.hours)} h (${x.status})`).join("\n");
-      return `<td class="h ${band}${c!.requested ? " rq" : ""}" title="${esc(tip)}">${isFinite(p) ? Math.round(p * 100) + "%" : "∞"}</td>`;
+      if (p === undefined) return `<td class="n"></td>`;
+      const tip = `${r.name}, ${monthsText([months[i]])}: ${hours(c!.hours)} h booked, ${hours(c!.capHours)} h available\n` +
+        `${hours(c!.confirmed)} h confirmed · ${hours(c!.requested)} h requested · ${hours(c!.unspecified)} h unspecified\n` +
+        c!.parts.filter((x) => x.hours > 0).map((x) => `+${x.path}: ${hours(x.hours)} h (${x.status})`).join("\n");
+      const state = !isFinite(p) ? "away" : c!.hours > c!.capHours + GAP ? "over" : "load";
+      return `<td class="n ${state}${c!.requested ? " asked" : ""}"${state === "load" ? ` style="--p:${Math.min(100, Math.round(p * 100))}%"` : ""} data-tip="${esc(tip)}">${isFinite(p) ? Math.round(p * 100) + "%" : "away"}</td>`;
     }).join("");
-    const roots = [...new Set((byPerson.get(r.person) ?? []).map(b => model.nodes.get(b.path)!.root))].sort();
-    const allocatedHours = (label: string, accepts: (path: string) => boolean) => r.cells.map((c, i) => {
-      const parts = c?.parts.filter(p => accepts(p.path)) ?? [];
-      const total = parts.reduce((sum, p) => sum + p.hours, 0);
-      const status = (s: Booking["status"]) => r0(parts.filter(p => p.status === s).reduce((sum, p) => sum + p.hours, 0));
-      const tip = `${label} — ${months[i]}: ${r0(total)} h allocated\n${status("confirmed")} h confirmed · ${status("requested")} h requested · ${status("unspecified")} h unspecified`;
-      return `<td class="h allocated${parts.some(p => p.status === "requested" && p.hours > 0) ? " rq" : ""}" data-month="${months[i]}" data-hours="${total}" title="${esc(tip)}">${total ? `${r0(total)} h` : "—"}</td>`;
-    }).join("");
-    const projects = roots.map((root, projectIndex) => {
-      const paths = [...new Set((byPerson.get(r.person) ?? []).filter(b => model.nodes.get(b.path)!.root === root).map(b => b.path))].sort();
-      const hasTasks = paths.some(path => path !== root);
-      const ids = paths.map((_, i) => `person-${personIndex}-project-${projectIndex}-task-${i}`);
-      const tasks = hasTasks ? paths.map((path, i) => {
-        const node = model.nodes.get(path)!;
-        const kind = path === root ? "Project pool — not assigned to a task" : node.children.length ? "Section pool — remaining hours" : "Task booking";
-        return `<tr class="person-task" id="${ids[i]}" data-person-task="${esc(path)}" data-task-project="${esc(root)}" data-owner="${esc(r.person)}" hidden><th scope="row" class="pl mono">+${esc(path)}${node.title ? `<small>${esc(node.title)}</small>` : ""}<small>${kind}</small></th>${allocatedHours(path, p => p === path)}</tr>`;
-      }).join("") : "";
-      const label = hasTasks ? `<button type="button" class="person-project-toggle" aria-expanded="false" aria-controls="${ids.join(" ")}" aria-label="Expand ${esc(root)} for ${esc(r.name)}" data-label="${esc(root)} for ${esc(r.name)}"><span aria-hidden="true">▸</span> +${esc(root)}</button>` : `+${esc(root)}`;
-      return `<tr class="person-project" data-person-project="${esc(root)}" data-owner="${esc(r.person)}" hidden><th scope="row" class="pl mono">${label}<small>allocated hours${hasTasks ? "" : " · No task bookings"}</small></th>${allocatedHours(root, p => model.nodes.get(p)!.root === root)}</tr>${tasks}`;
-    }).join("");
-    return `<tr class="f" data-load-person="${esc(r.person)}"><th class="pl">${personDetails(r.person, r.name)}<small> @${esc(r.person)} · ${esc(r.role || "no role")} · baseline capacity ${Math.round(r.cap * 100)}%</small></th>${cells}</tr>${projects}`;
+    const own = bookingsOf.get(r.person) ?? [];
+    const roots = [...new Set(own.map((b) => nodeOf(b.path).root))].sort();
+    const key = `person:${r.person}`;
+    const rows = [treeRow({
+      key, label: esc(r.name), branch: roots.length > 0, depth: 0, flag: isOver.has(r.person), cells,
+      sub: `${r.role ? esc(roleText(r.role)) : "No role"} · ${Math.round(r.cap * 100)}% capacity${own.length ? "" : " · no bookings"}`,
+      attrs: `data-load-person="${esc(r.person)}"`, search: `${r.name} @${r.person} ${r.role} ${roleText(r.role)}`,
+    })];
+    for (const root of roots) {
+      const inRoot = own.filter((b) => nodeOf(b.path).root === root);
+      const paths = [...new Set(inRoot.map((b) => b.path))].sort();
+      const branch = paths.some((p) => p !== root), projectKey = `${key}/${root}`;
+      rows.push(treeRow({
+        key: projectKey, parent: key, label: named(root), branch, depth: 1,
+        sub: branch ? undefined : inRoot.map(bookingText).map(esc).join("<br>"),
+        cells: hourCells(`${r.name} on +${root}`, (k) => model.load.get(r.person)?.get(k)?.parts.filter((p) => nodeOf(p.path).root === root) ?? []),
+        attrs: `data-person-project="${esc(root)}" data-owner="${esc(r.person)}"`, search: `+${root} ${nodeOf(root).title ?? ""}`,
+      }));
+      if (branch) for (const path of paths) {
+        const kind = path === root ? "Not assigned to a task" : nodeOf(path).children.length ? "Rest of this section" : "";
+        rows.push(treeRow({
+          key: `${projectKey}/${path}`, parent: projectKey, branch: false, depth: 2,
+          label: path === root ? "Rest of the project booking" : named(path),
+          sub: [kind, ...inRoot.filter((b) => b.path === path).map((b) => esc(bookingText(b)))].filter(Boolean).join("<br>"),
+          cells: hourCells(`${r.name} on +${path}`, (k) => model.load.get(r.person)?.get(k)?.parts.filter((p) => p.path === path) ?? []),
+          attrs: `data-person-task="${esc(path)}" data-task-project="${esc(root)}" data-owner="${esc(r.person)}"`, search: `+${path} ${nodeOf(path).title ?? ""}`,
+        }));
+      }
+    }
+    return rows.join("");
   }).join("");
 
-  const balanceCells = (demand: number[], supply: number[], roleGaps?: boolean[]): string =>
-    demand.map((d, i) => {
-      const s = supply[i];
-      if (d < 0.5 && s < 0.5) return `<td class="b z"></td>`;
-      const short = roleGaps?.[i] ?? d > s + 0.5;
-      const tip = `demand ${r0(d)} h / forecast supply ${r0(s)} h${roleGaps && short ? "; role shortfall — expand Roles" : ""}`;
-      return `<td class="b ${short ? "short" : "ok"}" title="${tip}"><span>${r0(d)}</span><span>${r0(s)}</span></td>`;
-    }).join("");
-  const projectRoles = new Map<string, ReturnType<typeof roleRows>>();
-  for (const r of roleRows(model)) {
-    if (!projectRoles.has(r.root)) projectRoles.set(r.root, []);
-    projectRoles.get(r.root)!.push(r);
-  }
-  const roles = [...projectRoles].map(([root, rows]) => {
-    const demand = model.months.map((_, i) => rows.reduce((sum, r) => sum + r.demand[i], 0));
-    const supply = model.months.map((_, i) => rows.reduce((sum, r) => sum + r.supply[i], 0));
-    const gaps = model.months.map((_, i) => rows.some(r => r.demand[i] > r.supply[i] + 0.5));
-    const panel = `balance-${root}`;
-    const breakdown = rows.map(r => `<tr data-balance-role="${esc(r.role)}"><th class="pl">?${esc(r.role)}</th>${balanceCells(r.demand, r.supply)}</tr>`).join("");
-    return `<tr class="f balance-total" data-balance-project="${esc(root)}"><th class="pl">${projectDetails(root)}<button type="button" class="role-toggle" aria-expanded="false" aria-controls="${esc(panel)}">Roles (${rows.length})</button></th>${balanceCells(demand, supply, gaps)}</tr>` +
-      `<tr class="balance-panel" id="${esc(panel)}" hidden><td colspan="${model.months.length + 1}"><table><thead><tr><th>Role</th>${mh}</tr></thead><tbody>${breakdown}</tbody></table></td></tr>`;
+  // Projects: missing hours per role, then the people booked.
+  const balance = roleRows(model);
+  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+  const missing = balance.map((r) => ({ ...r, total: sum(r.gap) })).filter((r) => r.total > 0).sort((a, b) => b.total - a.total);
+  const missingHours = sum(missing.map((r) => r.total));
+  const balanceCells = (name: string, demand: number[], supply: number[], gap: number[], oneRole = false) => {
+    const need = sum(demand), booked = sum(supply), short = sum(gap);
+    return `<td class="n total">${need ? hours(need) : ""}</td><td class="n total">${booked ? hours(booked) : ""}</td><td class="n total${short ? " short" : ""}">${short ? hours(short) : ""}</td>` +
+      demand.map((d, i) => {
+        if (d < GAP && supply[i] < GAP) return `<td class="n"></td>`;
+        const tip = `${name}, ${monthsText([months[i]])}: ${hours(d)} h needed, ${hours(supply[i])} h booked` + (gap[i] ? `\n${hours(gap[i])} h missing${oneRole && gap[i] > d - supply[i] + GAP ? "; hours booked before the report date do not cover remaining work" : ""}` : "");
+        const weight = gap[i] ? (gap[i] >= d * 0.1 ? "gap" : "gap small") : "fine";
+        return `<td class="n ${weight}" data-need="${Math.round(d)}" data-booked="${Math.round(supply[i])}" data-tip="${esc(tip)}">${gap[i] ? "−" + hours(gap[i]) : "✓"}</td>`;
+      }).join("");
+  };
+  const projectRows = [...model.roots].sort().map((root) => {
+    const rows = balance.filter((r) => r.root === root);
+    const add = (pick: (r: (typeof rows)[number]) => number[]) => months.map((_, i) => sum(rows.map((r) => pick(r)[i])));
+    const gaps = add((r) => r.gap), key = `project:${root}`;
+    const booked = [...bookingsOf].filter(([, bs]) => bs.some((b) => nodeOf(b.path).root === root)).map(([id]) => id).sort((a, b) => personName(a).localeCompare(personName(b)));
+    const out = [treeRow({
+      key, label: named(root), branch: rows.length + booked.length > 0, depth: 0, flag: sum(gaps) > 0,
+      sub: booked.length ? `${plural(booked.length, "person", "people")} booked` : "Nobody is booked",
+      cells: balanceCells(`+${root}`, add((r) => r.demand), add((r) => r.supply), gaps),
+      attrs: `data-balance-project="${esc(root)}"`, search: `+${root} ${nodeOf(root).title ?? ""}`,
+    })];
+    for (const r of rows) out.push(treeRow({
+      key: `${key}/role:${r.role}`, parent: key, label: roleName(r.role), branch: false, depth: 1, flag: sum(r.gap) > 0,
+      cells: balanceCells(`${roleText(r.role)} on +${root}`, r.demand, r.supply, r.gap, true),
+      attrs: `data-balance-role="${esc(r.role)}"`, search: `?${r.role} ${roleText(r.role)}`,
+    }));
+    for (const id of booked) {
+      const parts = (k: number) => model.load.get(id)?.get(k)?.parts.filter((p) => nodeOf(p.path).root === root) ?? [];
+      const total = sum(months.flatMap((k) => parts(k).map((p) => p.hours)));
+      const bookings = bookingsOf.get(id)!.filter((b) => nodeOf(b.path).root === root);
+      out.push(treeRow({
+        key: `${key}/person:${id}`, parent: key, label: esc(personName(id)), branch: false, depth: 1,
+        sub: bookings.map((b) => `${b.path === root ? "Whole project" : named(b.path)} · ${esc(bookingText(b))}`).join("<br>"),
+        cells: `<td class="n total"></td><td class="n total">${hours(total)}</td><td class="n total"></td>` + hourCells(`${personName(id)} on +${root}`, parts),
+        attrs: `data-project-person="${esc(id)}"`, search: `${personName(id)} @${id}`,
+      }));
+    }
+    return out.join("");
   }).join("");
 
-  const tree = workRows.map(t => {
-    const node = model.nodes.get(t.path)!;
-    const estimated = hasEstimate(t.path);
-    const controls = node.children.map(path => `tree-${path}`).join(" ");
-    const search = [t.path, t.title, t.roles, t.window, t.tags, t.profile].join(" ").toLowerCase();
-    const label = node.children.length
-      ? `<button type="button" class="tree-toggle" aria-expanded="false" aria-controls="${esc(controls)}" aria-label="Expand ${esc(t.path)}"><span class="tree-arrow" aria-hidden="true">▸</span> ${esc(t.path)}</button>`
-      : esc(t.path);
-    return `<tr class="f tree-row${t.declared ? "" : " undecl"}" id="tree-${esc(t.path)}" data-tree-path="${esc(t.path)}" data-tree-parent="${esc(node.parent ?? "")}" data-tree-search="${esc(search)}"${node.parent ? " hidden" : ""}><td class="mono" style="padding-left:${0.5 + t.depth * 1.1}rem">${label}${t.depth === 0 ? projectDetails(t.path, "Resources", false) : ""}</td><td>${esc(t.title || "—")}</td><td class="num">${estimated ? r0(t.effort) : "Not estimated"}</td><td class="num">${estimated ? r0(t.remaining) : "—"}</td><td class="mono">${esc(t.roles || "—")}</td><td class="mono">${esc(t.window || (node.emptyWindow ? "Blocked window" : "No window"))}</td><td>${esc(t.tags || "—")}</td><td class="mono">${esc(t.profile || "—")}</td></tr>`;
+  // Work whose window has passed while hours remain (W110).
+  const stranded = diags.filter((d) => d.code === "W110").flatMap((d) =>
+    [...model.nodes.values()].filter((n) => n.decl && n.decl.file === d.loc?.file && n.decl.line === d.loc?.line));
+  const late = new Set(stranded.map((n) => n.path));
+
+  // Schedule: the work tree with a bar per time window.
+  const rowOf = new Map(treeRows(model).map((t) => [t.path, t]));
+  const begins = (path: string) => nodeOf(path).window?.s ?? Infinity;
+  const inOrder = (paths: Iterable<string>): string[] => [...paths]
+    .sort((a, b) => begins(a) - begins(b) || a.localeCompare(b)).flatMap((p) => [p, ...inOrder(nodeOf(p).children)]);
+  const work = inOrder(model.roots).map((p) => rowOf.get(p)!);
+  const windows = [...model.nodes.values()].flatMap((n) => n.window ? [n.window] : []);
+  const from = Math.min(...windows.map((w) => w.s)), to = Math.max(...windows.map((w) => w.e));
+  const span: number[] = [];
+  if (windows.length) for (let day = monthStart(monthKey(from)); day <= to; day = monthEnd(monthKey(day)) + 1) span.push(monthKey(day));
+  const x0 = span.length ? monthStart(span[0]) : 0, width = span.length ? monthEnd(span[span.length - 1]) + 1 - x0 : 1;
+  const pct = (d: number) => Math.round((d / width) * 1e4) / 100;
+  const today = /^\d{4}-\d{2}-\d{2}$/.test(opts.generated ?? "") ? dayNum(+opts.generated!.slice(0, 4), +opts.generated!.slice(5, 7), +opts.generated!.slice(8)) - x0 : -1;
+  const showsToday = span.length > 0 && today >= 0 && today < width;
+  const hasEstimate = (path: string): boolean => nodeOf(path).effort !== undefined || nodeOf(path).children.some(hasEstimate);
+  const scheduleRows = work.map((t) => {
+    const n = nodeOf(t.path), estimated = hasEstimate(t.path), branch = n.children.length > 0;
+    const when = n.window ? periodText(n.window.s, n.window.e) : n.emptyWindow ? "No possible dates" : "No dates";
+    const roles = n.roles.map((r) => roleText(r.role) + (r.share !== undefined ? ` ${Math.round(r.share * 100)}%` : "")).join(", ");
+    const tip = [`+${t.path}: ${when}`, estimated ? `${hours(t.effort)} h estimated, ${hours(t.remaining)} h left` : "Not estimated", roles, n.after.length ? `starts after ${n.after.join(", ")}` : ""].filter(Boolean).join("\n");
+    const bar = n.window ? `<div class="bar${branch ? " group" : late.has(t.path) ? " late" : ""}" style="left:${pct(n.window.s - x0)}%;width:${pct(n.window.e + 1 - n.window.s)}%" data-tip="${esc(tip)}"></div>` : "";
+    const extra = [late.has(t.path) ? `<b class="short">Late: ${hours(t.remaining)} h left after its end date</b>` : "", branch ? "" : esc(roles), t.declared ? "" : "not declared as a task", n.after.length ? `after ${esc(n.after.join(", "))}` : "", t.profile ? `needs ${esc(model.profiles.get(t.profile)?.title ?? t.profile)}` : "", esc(n.tags.filter((x) => !n.parent || !nodeOf(n.parent).tags.includes(x)).map((x) => "#" + x).join(" "))].filter(Boolean);
+    return treeRow({
+      key: `work:${t.path}`, parent: n.parent ? `work:${n.parent}` : undefined, depth: t.depth, branch,
+      label: t.title ? `${esc(t.title)} <code>+${esc(t.path)}</code>` : `<code>+${esc(t.path)}</code>`, sub: extra.join(" · "), flag: late.has(t.path) || !!n.emptyWindow || !n.window && estimated,
+      cells: `<td class="when">${esc(when)}</td><td class="n total">${estimated ? hours(t.effort) : `<span class="none">Not estimated</span>`}</td><td class="n total">${estimated ? hours(t.remaining) : ""}</td>` +
+        (span.length ? `<td class="lane" colspan="${span.length}">${bar}</td>` : ""),
+      attrs: `data-tree-path="${esc(t.path)}"`, search: `+${t.path} ${t.title} ${t.roles} ${roles} ${t.tags} ${t.profile} ${when}`,
+    });
   }).join("");
+
+  // Conclusions.
+  const errors = diags.filter((d) => d.level === "error");
+  const others = diags.filter((d) => d.level === "warning" && !["W101", "W102", "W104", "W110"].includes(d.code));
+  const parts: string[] = [];
+  if (over.length) parts.push(`${plural(over.length, "person is", "people are")} overbooked`);
+  if (missing.length) parts.push(`${hours(missingHours)} h of work ${Math.round(missingHours) === 1 ? "has" : "have"} no matching booking`);
+  const lateHours = sum(stranded.map((n) => n.remaining));
+  if (stranded.length) parts.push(`${hours(lateHours)} h of late work ${Math.round(lateHours) === 1 ? "has" : "have"} no dates left`);
+  const verdict = parts.length ? parts.join(", ").replace(/, (?!.*, )/, ", and ") + "." : model.bookings.length || work.some((t) => t.effort) ? "Nobody is overbooked, and every hour of dated work has a matching booking." : "This plan has no bookings and no estimated work yet.";
+  const finding = (html: string, detail: string, view?: string, key?: string) => view
+    ? `<li><button type="button" data-goto="${view}" data-target="${esc(key!)}"><b>${html}</b><span>${detail}</span></button></li>`
+    : `<li><div><b>${html}</b><span>${detail}</span></div></li>`;
+  const list = (title: string, items: string[], empty: string) => {
+    const [first, rest] = [items.slice(0, 5), items.slice(5)];
+    return `<section class="find"><h2>${title}</h2>${items.length ? `<ul>${first.join("")}</ul>${rest.length ? `<details><summary>${rest.length} more</summary><ul>${rest.join("")}</ul></details>` : ""}` : `<p>${empty}</p>`}</section>`;
+  };
+  const place = (d: Diag) => d.loc ? `${esc(d.loc.file)}, line ${d.loc.line}` : "";
+  const findings = [
+    errors.length ? list(`${plural(errors.length, "error")} in the plan files`, errors.map((d) => finding(esc(d.msg), place(d))), "") : "",
+    list("Overbooked people", over.map(({ r, late, away, peak }) => finding(esc(r.name),
+      [late.length > away.length ? `Up to ${Math.round(peak * 100)}% of capacity in ${monthsText(late.filter((k) => !away.includes(k)))}` : "", away.length ? `booked while away in ${monthsText(away)}` : ""].filter(Boolean).join("; ").replace(/^b/, "B"), "people", `person:${r.person}`)), "Nobody is booked above their capacity."),
+    list("Missing hours", missing.map((r) => finding(`${esc(roleText(r.role))}, ${esc(nodeOf(r.root).title ?? r.root)}`,
+      `${hours(r.total)} h in ${monthsText(months.filter((_, i) => r.gap[i] > 0))}`, "projects", `project:${r.root}/role:${r.role}`)), "Every role has enough booked hours."),
+    stranded.length ? list("Late work", stranded.map((n) => finding(esc(n.title ?? n.path), `${hours(n.remaining)} h left after it was due to end in ${n.window ? monthsText([monthKey(n.window.e)]) : "the past"}`, "schedule", `work:${n.path}`)), "") : "",
+    others.length ? list("Also check", others.map((d) => finding(esc(d.msg), place(d))), "") : "",
+  ].join("");
+  const messages = diags.map((d) => `<tr class="${d.level}"><td><code>${d.code}</code> ${d.level}</td><td>${esc(d.msg)}</td><td>${place(d)}</td></tr>`).join("");
+  const assumptions = opts.assumptions?.length
+    ? `<details class="assumptions"><summary>Scenario assumptions — unverified (${opts.assumptions.length})</summary><ul>${opts.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul></details>` : "";
 
   const title = opts.title ?? "Resource plan";
+  const tab = (id: string, label: string, on = false) => `<button type="button" role="tab" id="tab-${id}" aria-controls="view-${id}" aria-selected="${on}">${label}</button>`;
+  const table = (id: string, head: string, rows: string, empty: string) => `<div class="scroll"><table class="grid" id="${id}">${head}<tbody>${rows || `<tr><td>${empty}</td></tr>`}</tbody></table></div>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
-<style>
-:root{--bg:#fbfaf8;--fg:#1d1d1b;--mut:#6b6a66;--line:#e4e2dc;--card:#fff;--u:#e8f1ea;--uf:#2d6a3e;--f:#fbf0d5;--ff:#7a5600;--o:#f9dcd6;--of:#a3271b;--x:#3a1d1a;--xf:#ffd9d2;--acc:#2f5f9e}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#171716;--fg:#ecebe7;--mut:#9c9a94;--line:#2e2d2a;--card:#1f1e1c;--u:#1d3324;--uf:#9fd3ad;--f:#3b3018;--ff:#f0cd7a;--o:#4a221d;--of:#ffb1a5;--x:#ffb1a5;--xf:#3a1d1a;--acc:#8fb4e8}}
-:root[data-theme=dark]{--bg:#171716;--fg:#ecebe7;--mut:#9c9a94;--line:#2e2d2a;--card:#1f1e1c;--u:#1d3324;--uf:#9fd3ad;--f:#3b3018;--ff:#f0cd7a;--o:#4a221d;--of:#ffb1a5;--x:#ffb1a5;--xf:#3a1d1a;--acc:#8fb4e8}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:1400px;margin:0 auto;padding:24px 16px 64px}h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:32px 0 8px}
-.sub{color:var(--mut);margin:0 0 16px}.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2}
-input{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);min-width:260px}
-.pill{padding:3px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
-.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
-table{border-collapse:collapse;width:100%}th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th.m{font-weight:500;color:var(--mut);font-size:11px;text-align:center;min-width:38px}
-th.pl{position:sticky;left:0;background:var(--card);white-space:nowrap;font-weight:600;min-width:220px;z-index:1}th.pl small{font-weight:400;color:var(--mut);display:block;font-size:11px}
-td.h{text-align:center;font-variant-numeric:tabular-nums;font-size:12px}td.z{background:transparent}
-td.u{background:var(--u);color:var(--uf)}td.f{background:var(--f);color:var(--ff)}td.o{background:var(--o);color:var(--of);font-weight:600}td.x{background:var(--x);color:var(--xf);font-weight:700}
-td.rq{outline:2px dashed var(--acc);outline-offset:-3px}
-.person-project th.pl{padding-left:24px;font-weight:400}.person-project td,.person-task td{background:var(--bg);color:var(--mut)}
-.person-task th.pl{padding-left:42px;font-weight:400}.person-project-toggle{border:0;background:transparent;color:var(--acc);font:inherit;padding:0;cursor:pointer;text-align:left}
-.person-project-toggle:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
-td.b{font-size:11px;text-align:center;font-variant-numeric:tabular-nums}td.b span{display:block}td.b span+span{color:var(--mut)}td.short{background:var(--o);color:var(--of)}
-.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}.num{text-align:right;font-variant-numeric:tabular-nums}
-.tag{font:600 11px ui-monospace,monospace;padding:1px 6px;border-radius:4px}.tag.error{background:var(--o);color:var(--of)}.tag.warning{background:var(--f);color:var(--ff)}.tag.info{background:var(--u);color:var(--uf)}
-tr.undecl td{color:var(--mut);font-style:italic}.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:6px 0}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
-.hide{display:none}
-.drill summary{cursor:pointer;color:var(--acc);white-space:normal}.drill summary:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
-.drill[open]{min-width:290px;max-width:430px}.drill-body{white-space:normal;font-weight:400;font-size:12px;max-height:320px;overflow:auto;padding:6px 2px}
-.drill-body ul{padding-left:18px;margin:4px 0}.drill-body li{margin:0 0 10px;overflow-wrap:anywhere}.drill-body p{color:var(--mut);font-size:11px;margin:8px 0}
-.drill-body small{display:block;color:var(--mut);font-weight:400}.assumptions{border:1px solid var(--ff);background:var(--f);padding:12px 16px;border-radius:8px;margin:12px 0}
-.assumptions summary{cursor:pointer;font-weight:600}.assumptions li{margin-top:6px}
-.role-toggle{display:block;margin-top:6px;padding:3px 8px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--acc);font:inherit;font-size:12px;cursor:pointer}
-.role-toggle:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.balance-panel>td{padding:8px 12px;background:var(--bg)}
-.balance-panel table{background:var(--card)}tr[hidden]{display:none}
-.tree-toggle{border:0;background:transparent;color:var(--acc);font:inherit;padding:0;cursor:pointer;text-align:left}
-.tree-toggle:focus-visible{outline:2px solid var(--acc);outline-offset:3px}.tree-arrow{display:inline-block;width:12px}
-.tree-row .drill{margin-top:4px;font-size:11px}.tree-row .drill[open]{min-width:290px}
-.tree-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.tree-tools button{padding:5px 10px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--acc);font:inherit;cursor:pointer}
-.tree-tools button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.tree-tools span{color:var(--mut);font-size:12px}.drill-body h4{font-size:12px;margin:8px 0}
-</style></head><body><main>
-<h1>${esc(title)}</h1>
-${assumptions}
-<p class="sub">${model.persons.size} people · ${model.roots.size} roots · ${model.bookings.length} bookings · ${months[0] ?? ""}–${months[months.length - 1] ?? ""}${opts.generated ? ` · generated ${esc(opts.generated)}` : ""}</p>
-<div class="bar"><input id="q" placeholder="Filter people, projects, roles, messages…" aria-label="Filter">
-<label class="pill"><input type="checkbox" id="noinfo" checked style="min-width:0"> hide info</label>
-<span class="pill">${counts.error} errors</span><span class="pill">${counts.warning} warnings</span><span class="pill">${counts.info} info</span></div>
-
-<h2>Load per person and month (% of capacity)</h2>
-<p class="sub">Expand a person to show project hours under each month. Expand a project to show booked tasks and remaining pools. Project rows include pins within their pools.</p>
-<div class="tree-tools"><button type="button" id="person-expand-all" aria-controls="person-load">Expand all</button><button type="button" id="person-collapse-all" aria-controls="person-load">Collapse all</button><span>People, projects and booked tasks · respects the current filter</span></div>
-<div class="legend"><span><i style="background:var(--u)"></i>&lt; 80%</span><span><i style="background:var(--f)"></i>80–100%</span><span><i style="background:var(--o)"></i>&gt; 100%</span><span><i style="background:var(--x)"></i>booked at 0% capacity</span><span><i style="outline:2px dashed var(--acc);outline-offset:-2px"></i>contains requested hours</span></div>
-<div class="wrap"><table><thead><tr><th class="pl">Person</th>${mh}</tr></thead><tbody id="person-load">${heat}</tbody></table></div>
-
-<h2>Demand vs forecast supply per project (hours: demand above, supply below)</h2>
-<p class="sub">One total per project. Expand Roles for the breakdown. Red cells include shortages in individual roles.</p>
-<div class="wrap"><table><thead><tr><th class="pl">Project</th>${mh}</tr></thead><tbody>${roles || `<tr><td>No demand or supply.</td></tr>`}</tbody></table></div>
-
-<h2>Diagnostics</h2>
-<div class="wrap"><table><thead><tr><th>Code</th><th>Where</th><th>Message</th></tr></thead><tbody id="diags">${diagRows || `<tr><td colspan=3>No findings.</td></tr>`}</tbody></table></div>
-
-<h2>Work tree</h2>
-<p class="sub">Expand a root or section to show its children. Resources opens the project's bookings. Bulk controls respect the current filter.</p>
-<div class="tree-tools"><button type="button" id="tree-expand-all" aria-controls="work-tree">Expand all</button><button type="button" id="tree-collapse-all" aria-controls="work-tree">Collapse all</button><span id="tree-count" aria-live="polite">${workRows.filter(t => t.depth === 0).length} of ${workRows.length} work items shown</span></div>
-<div class="wrap"><table><thead><tr><th>Node</th><th>Title</th><th class="num">Effort h</th><th class="num">Left h</th><th>Roles</th><th>Window</th><th>Tags</th><th>Profile</th></tr></thead><tbody id="work-tree">${tree}</tbody></table></div>
+<style>${reportStyle}</style></head><body>
+<header><p>${esc(title)}${months.length ? ` · ${periodText(monthStart(months[0]), monthEnd(months[months.length - 1]))}` : ""}${opts.generated ? ` · as of ${esc(opts.generated)}` : ""}</p>
+<h1>${verdict}</h1>
+${errors.length ? `<p class="alert">Fix the ${plural(errors.length, "error")} first. Until then, the figures below may be incomplete.</p>` : ""}
+${assumptions}</header>
+<div class="finds">${findings}</div>
+<main>
+<div class="controls"><div role="tablist" aria-label="Views">${tab("people", "People", true)}${tab("projects", "Projects")}${tab("schedule", "Schedule")}</div>
+<input id="q" type="search" placeholder="Find a person, project, task or role" aria-label="Find a person, project, task or role">
+<label><input type="checkbox" id="problems"> Only problems</label></div>
+<section role="tabpanel" id="view-people" aria-labelledby="tab-people">
+${tools("people", `Share of each person's capacity that is booked. <span class="key over">Red</span> is above capacity. <span class="key away">Away</span> means booked with no capacity. A <span class="key asked">dashed line</span> marks hours that are requested but not confirmed.`)}
+${table("people", monthHead(months, ["Person"]), peopleRows, "No people are declared.")}</section>
+<section role="tabpanel" id="view-projects" aria-labelledby="tab-projects" hidden>
+${tools("projects", `Hours missing per month, by role. <span class="key gap">Red</span> means at least a tenth of the month's need is missing; <span class="key gap small">pale red</span> is less. ✓ means enough hours are booked. Spare hours in one role do not cover another. A booking on a task counts for the role that the task needs, if the person has it. Requests and hours above a person's capacity count as booked; hours booked while someone has no capacity do not.`)}
+${table("projects", monthHead(months, ["Project", "Needed h", "Booked h", "Missing h"]), projectRows, "No projects are declared.")}</section>
+<section role="tabpanel" id="view-schedule" aria-labelledby="tab-schedule" hidden${showsToday ? ` class="dated" style="--now:${pct(today)}%"` : ""}>
+${tools("schedule", "When each piece of work may happen. Hours are the estimate and what is left of it." + (showsToday ? ` The vertical line marks ${esc(opts.generated!)}.` : ""))}
+${table("schedule", monthHead(span, ["Work", "Dates", "Estimate h", "Left h"]), scheduleRows, "No work is declared.")}</section>
+<p id="empty" hidden>Nothing matches. <button type="button" id="clear">Clear the search</button></p>
+<details class="messages"><summary>All ${plural(diags.length, "message")} from the plan check</summary><div class="scroll"><table>${messages || "<tr><td>No messages.</td></tr>"}</table></div></details>
 </main>
-<script>
-(function(){var q=document.getElementById("q"),ni=document.getElementById("noinfo");
-function hit(r,t){return !t||r.textContent.toLowerCase().indexOf(t)>=0||r.innerHTML.toLowerCase().indexOf(t)>=0;}
-var people=new Map(Array.from(document.querySelectorAll("[data-load-person]")).map(function(r){return [r.dataset.loadPerson,r];}));
-var personProjects=new Map(Array.from(document.querySelectorAll("[data-person-project]")).map(function(r){return [JSON.stringify([r.dataset.owner,r.dataset.personProject]),r];}));
-function runPeople(){personProjects.forEach(function(r){var p=people.get(r.dataset.owner);r.hidden=p.classList.contains("hide")||!p.querySelector("details[data-person]").open;});document.querySelectorAll("[data-person-task]").forEach(function(r){var p=personProjects.get(JSON.stringify([r.dataset.owner,r.dataset.taskProject]));r.hidden=p.hidden||p.querySelector(".person-project-toggle").getAttribute("aria-expanded")!=="true";});}
-var treeList=Array.from(document.querySelectorAll("#work-tree [data-tree-path]")),treeIndex=new Map(treeList.map(function(r){return [r.dataset.treePath,r];})),treeExpanded=new Set(),treeSearchClosed=new Set(),treeQuery="";
-function parents(path){var out=[],r=treeIndex.get(path),p=r&&r.dataset.treeParent;while(p){out.push(p);r=treeIndex.get(p);p=r&&r.dataset.treeParent;}return out;}
-function runTree(t){if(t!==treeQuery){treeSearchClosed.clear();treeQuery=t;}var context=new Set(),forced=new Set();
-if(t){var matches=new Set(treeList.filter(function(r){return r.dataset.treeSearch.indexOf(t)>=0;}).map(function(r){return r.dataset.treePath;}));var tops=new Set(Array.from(matches).filter(function(path){return !parents(path).some(function(p){return matches.has(p);});}));tops.forEach(function(path){context.add(path);parents(path).forEach(function(p){context.add(p);forced.add(p);});});treeList.forEach(function(r){if(parents(r.dataset.treePath).some(function(p){return tops.has(p);}))context.add(r.dataset.treePath);});}
-function opened(path){return (treeExpanded.has(path)||forced.has(path))&&!treeSearchClosed.has(path);}
-treeList.forEach(function(r){var path=r.dataset.treePath;r.hidden=!!t&&!context.has(path)||!parents(path).every(opened);var b=r.querySelector(".tree-toggle");if(b){var open=opened(path);b.setAttribute("aria-expanded",String(open));b.setAttribute("aria-label",(open?"Collapse ":"Expand ")+path);b.querySelector(".tree-arrow").textContent=open?"▾":"▸";}});document.getElementById("tree-count").textContent=treeList.filter(function(r){return !r.hidden;}).length+" of "+treeList.length+" work items shown";}
-function run(){var t=q.value.toLowerCase();document.querySelectorAll("tr.f:not(.balance-total):not(.tree-row)").forEach(function(r){var info=ni.checked&&r.classList.contains("lv-info");r.classList.toggle("hide",!hit(r,t)||info);});runPeople();
-document.querySelectorAll("tr.balance-total").forEach(function(r){var b=r.querySelector(".role-toggle"),panel=document.getElementById(b.getAttribute("aria-controls")),rows=Array.from(panel.querySelectorAll("[data-balance-role]")),projectHit=!t||r.dataset.balanceProject.toLowerCase().indexOf(t)>=0,roleHit=rows.some(function(row){return hit(row,t);}),show=hit(r,t)||roleHit;r.classList.toggle("hide",!show);panel.hidden=!show||b.getAttribute("aria-expanded")!=="true";rows.forEach(function(row){row.hidden=!projectHit&&roleHit&&!hit(row,t);});});runTree(t);}
-document.querySelectorAll(".role-toggle").forEach(function(b){b.addEventListener("click",function(){b.setAttribute("aria-expanded",b.getAttribute("aria-expanded")==="true"?"false":"true");run();});});
-document.querySelectorAll("details[data-person]").forEach(function(d){d.addEventListener("toggle",runPeople);});
-function setPersonProject(b,open){b.setAttribute("aria-expanded",String(open));b.setAttribute("aria-label",(open?"Collapse ":"Expand ")+b.dataset.label);b.querySelector("span").textContent=open?"▾":"▸";}
-document.querySelectorAll(".person-project-toggle").forEach(function(b){b.addEventListener("click",function(){setPersonProject(b,b.getAttribute("aria-expanded")!=="true");runPeople();});});
-function peopleAll(open){people.forEach(function(r){r.querySelector("details[data-person]").open=open;});document.querySelectorAll(".person-project-toggle").forEach(function(b){setPersonProject(b,open);});runPeople();}
-document.getElementById("person-expand-all").addEventListener("click",function(){peopleAll(true);});document.getElementById("person-collapse-all").addEventListener("click",function(){peopleAll(false);});
-document.querySelectorAll(".tree-toggle").forEach(function(b){b.addEventListener("click",function(){var path=b.closest("[data-tree-path]").dataset.treePath;if(b.getAttribute("aria-expanded")==="true"){treeExpanded.delete(path);treeSearchClosed.add(path);}else{treeExpanded.add(path);treeSearchClosed.delete(path);}runTree(q.value.toLowerCase());});});
-function treeAll(expand){treeQuery=q.value.toLowerCase();treeExpanded.clear();treeSearchClosed.clear();treeList.forEach(function(r){if(r.querySelector(".tree-toggle")){(expand?treeExpanded:treeSearchClosed).add(r.dataset.treePath);}});runTree(treeQuery);}
-document.getElementById("tree-expand-all").addEventListener("click",function(){treeAll(true);});document.getElementById("tree-collapse-all").addEventListener("click",function(){treeAll(false);});
-q.addEventListener("input",run);ni.addEventListener("change",run);run();})();
-</script></body></html>`;
+<div id="tip" role="tooltip" hidden></div>
+<script>${reportScript}</script></body></html>`;
 }

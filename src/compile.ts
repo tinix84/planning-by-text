@@ -21,8 +21,12 @@ export type BookingStatus = "confirmed" | "requested" | "unspecified";
 export type Booking = {
   person: string; path: string; pct: number; s: number; e: number; status: BookingStatus; at: Loc;
   hours: Map<number, number>; // month → hours
+  usable: Map<number, Usable>; // month → the same hours, by whether they can cover demand
 };
-export type Cell = { hours: number; capHours: number; confirmed: number; requested: number; unspecified: number; parts: { path: string; hours: number; status: BookingStatus }[] };
+/** Booked hours before the as-of date, from it onward, and on days without any capacity. */
+export type Usable = [past: number, future: number, away: number];
+export type Part = { path: string; hours: number; status: BookingStatus; usable: Usable };
+export type Cell = { hours: number; capHours: number; confirmed: number; requested: number; unspecified: number; parts: Part[] };
 
 export type Model = {
   competencies: Map<string, Competency>;
@@ -30,13 +34,15 @@ export type Model = {
   assessments: Map<string, Assessment>;
   persons: Map<string, Person>;
   calendars: Map<string, Calendar>;
+  roleTitles: Map<string, string>;
   roots: Set<string>;
   nodes: Map<string, Node>;
   bookings: Booking[];
   months: number[];
   load: Map<string, Map<number, Cell>>;            // person → month → cell
   demand: Map<string, Map<string, Map<number, number>>>; // root → role → month → h
-  supply: Map<string, Map<string, Map<number, number>>>;
+  supply: Map<string, Map<string, Map<number, number>>>; // leaves out hours booked without capacity
+  gap: Map<string, Map<string, Map<number, number>>>;    // demand that no usable booking covers
 };
 
 export type CompileOptions = { asOf?: number; defaultHpm?: number };
@@ -93,8 +99,8 @@ export function compile(files: SourceFile[], opts: CompileOptions = {}): { model
 
   const model: Model = {
     competencies: new Map(), profiles: new Map(), assessments: new Map(),
-    persons: new Map(), calendars: new Map(), roots: new Set(), nodes: new Map(), bookings: [],
-    months: [], load: new Map(), demand: new Map(), supply: new Map(),
+    persons: new Map(), calendars: new Map(), roleTitles: new Map(), roots: new Set(), nodes: new Map(), bookings: [],
+    months: [], load: new Map(), demand: new Map(), supply: new Map(), gap: new Map(),
   };
   const defHpm = opts.defaultHpm ?? 164;
 
@@ -104,7 +110,7 @@ export function compile(files: SourceFile[], opts: CompileOptions = {}): { model
     if (s.kind === "role") {
       const previous = roleDeclarations.get(s.id);
       if (previous) D("error", "E005", `role ${s.id} already declared at ${previous.file}:${previous.line}`, s.at);
-      else roleDeclarations.set(s.id, s.at);
+      else { roleDeclarations.set(s.id, s.at); if (s.title) model.roleTitles.set(s.id, s.title); }
     } else if (s.kind === "calendar") {
       if (model.calendars.has(s.id)) D("error", "E005", `calendar ${s.id} declared twice`, s.at);
       model.calendars.set(s.id, { id: s.id, hpd: s.hpd, hpm: s.hpm });
@@ -298,6 +304,8 @@ export function compile(files: SourceFile[], opts: CompileOptions = {}): { model
 
   // 6. roll-up and demand
   const asOf = opts.asOf;
+  // Kept apart from the totals: a booking that has passed cannot cover work that a planner states is still to do.
+  const remainingDemand: Model["demand"] = new Map(), pastSupply: Model["supply"] = new Map();
   const months = new Set<number>();
   const spread = (h: number, s: number, e: number): Map<number, number> => {
     const wd = workdaysByMonth(s, e);
@@ -333,7 +341,10 @@ export function compile(files: SourceFile[], opts: CompileOptions = {}): { model
             const unshared = roles.filter((r) => r.share === undefined).length;
             for (const r of roles) {
               const share = r.share ?? (unshared ? Math.max(0, 1 - explicit) / unshared : 0);
-              for (const [k, v] of spread(left * share, s, n.window.e)) { add3(model.demand, n.root, r.role, k, v); months.add(k); }
+              for (const [k, v] of spread(left * share, s, n.window.e)) {
+                add3(model.demand, n.root, r.role, k, v); months.add(k);
+                if (n.left !== undefined || n.done !== undefined) add3(remainingDemand, n.root, r.role, k, v);
+              }
             }
           }
         }
@@ -355,9 +366,14 @@ export function compile(files: SourceFile[], opts: CompileOptions = {}): { model
     if (st === undefined || en === undefined) { D("error", "E004", `booking @${s.person} +${s.path} has no dates and none to inherit`, s.at); continue; }
     const p = model.persons.get(s.person)!;
     const status: BookingStatus = (s.status as BookingStatus) ?? statusFromFile(s.at.file);
-    const hours = new Map<number, number>();
-    for (const [k, wd] of workdaysByMonth(st, en)) { hours.set(k, s.pct * hpmOf(p) * wd / workdaysInMonth(k)); months.add(k); }
-    model.bookings.push({ person: s.person, path: s.path, pct: s.pct, s: st, e: en, status, at: s.at, hours });
+    const hours = new Map<number, number>(), usable = new Map<number, Usable>();
+    for (const [k, wd] of workdaysByMonth(st, en)) {
+      const forDays = (days: number) => s.pct * hpmOf(p) * days / workdaysInMonth(k), days: Usable = [0, 0, 0];
+      for (let day = Math.max(st, monthStart(k)); day <= Math.min(en, monthEnd(k)); day++)
+        if (isWorkday(day)) days[capacityAt(p, day) === 0 ? 2 : asOf !== undefined && day < asOf ? 0 : 1]++;
+      hours.set(k, forDays(wd)); usable.set(k, days.map(forDays) as Usable); months.add(k);
+    }
+    model.bookings.push({ person: s.person, path: s.path, pct: s.pct, s: st, e: en, status, at: s.at, hours, usable });
   }
   const bookingKey = (b: Booking) => JSON.stringify([b.person, b.path, b.pct, b.s, b.e]);
   const byLocation = (a: Booking, b: Booking) => a.at.file.localeCompare(b.at.file) || a.at.line - b.at.line;
@@ -391,6 +407,15 @@ export function compile(files: SourceFile[], opts: CompileOptions = {}): { model
   }
 
   // 8. load with pools and pins
+  /** The roles that a booking supplies, with their shares: a task's own roles if the person has one, else the primary role. */
+  const creditedRoles = (p: Person, path: string): [string, number][] => {
+    const n = model.nodes.get(path)!, primary = p.roles[0] ?? "(no role)";
+    if (n.children.length) return [[primary, 1]];
+    const explicit = n.roles.reduce((sum, r) => sum + (r.share ?? 0), 0), open = n.roles.filter((r) => r.share === undefined).length;
+    const fits = n.roles.filter((r) => p.roles.includes(r.role)).map((r): [string, number] => [r.role, r.share ?? Math.max(0, 1 - explicit) / open]);
+    const total = fits.reduce((sum, [, share]) => sum + share, 0);
+    return total > 0 ? fits.map(([role, share]) => [role, share / total]) : [[primary, 1]];
+  };
   model.months = [...months].sort((a, b) => a - b);
   const byPerson = new Map<string, Booking[]>();
   for (const b of model.bookings) { if (!byPerson.has(b.person)) byPerson.set(b.person, []); byPerson.get(b.person)!.push(b); }
@@ -434,8 +459,12 @@ export function compile(files: SourceFile[], opts: CompileOptions = {}): { model
           D("warning", "W105", `@${p.id}: bookings under +${path} need ${Math.round(pinSum)} h in ${monthLabel(k)}, more than the pool's ${Math.round(own)} h`, groups.get(pins[0])![0].at);
         }
         const residual = Math.max(0, own - pinSum);
-        for (const b of groups.get(path)!)
-          parts.push({ path, hours: residual * b.hours.get(k)! / own, status: b.status });
+        const rest = [0, 1, 2].map((i) => Math.max(0, groups.get(path)!.reduce((sum, b) => sum + b.usable.get(k)![i], 0) - parts.reduce((sum, part) => sum + part.usable[i], 0)));
+        const restSum = rest[0] + rest[1] + rest[2];
+        for (const b of groups.get(path)!) {
+          const hours = residual * b.hours.get(k)! / own;
+          parts.push({ path, hours, status: b.status, usable: rest.map((h) => restSum > 0 ? hours * (h / restSum) : 0) as Usable });
+        }
         return parts;
       };
       for (const path of tops) {
@@ -448,8 +477,11 @@ export function compile(files: SourceFile[], opts: CompileOptions = {}): { model
           else cell.unspecified += part.hours;
         }
         cell.parts.push(...parts);
-        const role = p.roles[0] ?? "(no role)";
-        add3(model.supply, path.split(".")[0], role, k, eff);
+        for (const part of parts) for (const [role, share] of creditedRoles(p, part.path)) {
+          const root = path.split(".")[0];
+          add3(model.supply, root, role, k, (part.usable[0] + part.usable[1]) * share);
+          add3(pastSupply, root, role, k, part.usable[0] * share);
+        }
       }
       row.set(k, cell);
       if (cell.hours > capH + EPS) {
@@ -466,7 +498,11 @@ export function compile(files: SourceFile[], opts: CompileOptions = {}): { model
     for (const [role, dm] of roles) {
       const sm = model.supply.get(root)?.get(role);
       const short: string[] = []; let gap = 0;
-      for (const [k, d] of dm) { const s = sm?.get(k) ?? 0; if (d > s + EPS) { short.push(monthLabel(k)); gap += d - s; } }
+      for (const [k, d] of dm) {
+        const s = sm?.get(k) ?? 0, remaining = remainingDemand.get(root)?.get(role)?.get(k) ?? 0, past = pastSupply.get(root)?.get(role)?.get(k) ?? 0;
+        const missing = Math.max(d - s, remaining - (s - past));
+        if (missing > EPS) { short.push(monthLabel(k)); gap += missing; add3(model.gap, root, role, k, missing); }
+      }
       if (short.length)
         D("warning", "W104", `+${root} ?${role}: demand exceeds supply in ${short.length} month(s) (${compactMonths(short)}), short ${Math.round(gap)} h in total`, model.nodes.get(root)?.decl);
     }
