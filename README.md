@@ -268,3 +268,4 @@ Then ask, for example: "Who is overbooked in March? Propose a way to fix it."
 - `docs/adr/`: design decisions and their reasons
 - `.scratch/pbt-design/map.md`: design map, decisions and open questions
 - `.scratch/pbt-v1/`: v1 spec and tickets
+- `icm/`: staged workspace for running a planning job with an agent

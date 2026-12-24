@@ -20,6 +20,7 @@ Planning by Text: a plain-text language and TypeScript tool for resource plannin
 ## Agent skills
 
 - Planning assistant (brief, options, draft, revision, lessons): follow `docs/agents/planning-assistant.md`
+- To run a planning job stage by stage with saved outputs, start at `icm/AGENTS.md`
 - Issue tracker: GitHub Issues in `tinix84/planning-by-text`, see `docs/agents/issue-tracker.md`
 - Triage labels: `docs/agents/triage-labels.md`
 - Domain docs: `docs/agents/domain.md`
