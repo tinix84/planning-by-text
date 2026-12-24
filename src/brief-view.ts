@@ -78,7 +78,7 @@ export const networkStyle = `.net{position:relative;margin:8px auto}.net svg{pos
 .step{position:absolute;box-sizing:border-box;width:${BOX.width}px;height:${BOX.height}px;padding:7px 10px;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--muted);border-radius:6px;font-size:12px;line-height:1.35;overflow-wrap:break-word}.step.crit{border:2px solid var(--bad);padding:6px 9px}
 .step b{font-size:13px;line-height:1.25;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:auto}.step.crit .slack{color:var(--bad);font-weight:600}
 .legend{display:flex;flex-wrap:wrap;gap:4px 20px}.legend i{display:inline-block;width:26px;border-top:2px solid var(--muted);vertical-align:middle;margin-right:7px}.legend i.crit{border-top:3px solid var(--bad)}.legend i.team{border-top-style:dashed}
-.step.sel{outline:3px solid var(--bad);outline-offset:3px}
+.step.sel{outline:3px solid currentColor;outline-offset:3px}
 .focus .step:not(.on){opacity:.35}.focus path[data-from]:not(.on){opacity:.12}
 `;
 

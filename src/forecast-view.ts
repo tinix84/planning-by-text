@@ -11,7 +11,7 @@ const whole = (x: number) => Math.round(x).toLocaleString("en-US");
 const brief = (x: number) => Math.abs(x) >= 10000 ? `${Math.round(x / 1000)}k` : Math.abs(x) >= 1000 ? `${Math.round(x / 100) / 10}k` : whole(x);
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-export const forecastStyle = `.fc{--mark:light-dark(#0d7680,#2a98a3);--goal:light-dark(#990f3d,#ff8fb0);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px;margin:16px 0}
+export const forecastStyle = `.fc{--mark:light-dark(#1f62b8,#5ba3f0);--goal:light-dark(#c62f30,#ff8582);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px;margin:16px 0}
 .fc figure{margin:0}.fc figcaption{font-weight:600;line-height:1.3}.fc svg{display:block;width:100%;height:auto;overflow:visible}.fc text{font-size:12px;fill:currentColor}.fc .tick{fill:var(--muted)}.fc .grid{stroke:var(--line)}
 .fc .band{fill:var(--mark);opacity:.22}.fc .mid{fill:none;stroke:var(--mark);stroke-width:2;stroke-linejoin:round}.fc .dot{fill:var(--mark)}.fc .out{fill:none;stroke:var(--muted)}.fc .whisker{stroke:currentColor;stroke-width:1.5}.fc .goal{stroke:var(--goal);stroke-width:2;stroke-dasharray:5 4}
 .fc .hit{fill:transparent}.fc .hit:hover{fill:currentColor;fill-opacity:.07}.fc output{display:block;min-height:3em;font-size:14px;line-height:1.5;color:var(--muted)}
