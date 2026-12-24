@@ -22,6 +22,7 @@ export type Booking = {
   person: string; path: string; pct: number; s: number; e: number; status: BookingStatus; at: Loc;
   hours: Map<number, number>; // month → hours
   usable: Map<number, Usable>; // month → the same hours, by whether they can cover demand
+  ownDates: boolean; // false if the start or end comes from the work's window
 };
 /** Booked hours before the as-of date, from it onward, and on days without any capacity. */
 export type Usable = [past: number, future: number, away: number];
@@ -47,7 +48,27 @@ export type Model = {
 
 export type CompileOptions = { asOf?: number; defaultHpm?: number };
 
-const EPS = 0.5; // hours tolerance
+export const EPS = 0.5; // hours tolerance
+
+export function capacityAt(p: Person, day: number): number {
+  const active = p.caps.filter((c) => c.s <= day && day <= c.e);
+  return active.length ? Math.min(...active.map((c) => c.cap)) : p.cap;
+}
+
+/** The share of the effort that falls on each role of a node. Roles without a share divide the remainder. */
+export function roleShares(n: Node): [string, number][] {
+  const explicit = n.roles.reduce((sum, r) => sum + (r.share ?? 0), 0), open = n.roles.filter((r) => r.share === undefined).length;
+  return n.roles.map((r) => [r.role, r.share ?? Math.max(0, 1 - explicit) / open]);
+}
+
+/** The roles that a booking supplies, with their shares: a task's own roles if the person has one, else the primary role. */
+export function creditedRoles(p: Person, n: Node): [string, number][] {
+  const primary = p.roles[0] ?? "(no role)";
+  if (n.children.length) return [[primary, 1]];
+  const fits = roleShares(n).filter(([role]) => p.roles.includes(role));
+  const total = fits.reduce((sum, [, share]) => sum + share, 0);
+  return total > 0 ? fits.map(([role, share]) => [role, share / total]) : [[primary, 1]];
+}
 
 function add3(m: Map<string, Map<string, Map<number, number>>>, a: string, b: string, k: number, v: number) {
   if (!m.has(a)) m.set(a, new Map());
@@ -218,10 +239,6 @@ export function compile(files: SourceFile[], opts: CompileOptions = {}): { model
       }
     }
   }
-  const capacityAt = (p: Person, day: number): number => {
-    const active = p.caps.filter((c) => c.s <= day && day <= c.e);
-    return active.length ? Math.min(...active.map((c) => c.cap)) : p.cap;
-  };
 
   const inherit = (path: string, parent?: Node): void => {
     const n = model.nodes.get(path)!;
@@ -373,7 +390,8 @@ export function compile(files: SourceFile[], opts: CompileOptions = {}): { model
         if (isWorkday(day)) days[capacityAt(p, day) === 0 ? 2 : asOf !== undefined && day < asOf ? 0 : 1]++;
       hours.set(k, forDays(wd)); usable.set(k, days.map(forDays) as Usable); months.add(k);
     }
-    model.bookings.push({ person: s.person, path: s.path, pct: s.pct, s: st, e: en, status, at: s.at, hours, usable });
+    model.bookings.push({ person: s.person, path: s.path, pct: s.pct, s: st, e: en, status, at: s.at, hours, usable,
+      ownDates: s.range.start !== undefined && s.range.end !== undefined });
   }
   const bookingKey = (b: Booking) => JSON.stringify([b.person, b.path, b.pct, b.s, b.e]);
   const byLocation = (a: Booking, b: Booking) => a.at.file.localeCompare(b.at.file) || a.at.line - b.at.line;
@@ -407,15 +425,6 @@ export function compile(files: SourceFile[], opts: CompileOptions = {}): { model
   }
 
   // 8. load with pools and pins
-  /** The roles that a booking supplies, with their shares: a task's own roles if the person has one, else the primary role. */
-  const creditedRoles = (p: Person, path: string): [string, number][] => {
-    const n = model.nodes.get(path)!, primary = p.roles[0] ?? "(no role)";
-    if (n.children.length) return [[primary, 1]];
-    const explicit = n.roles.reduce((sum, r) => sum + (r.share ?? 0), 0), open = n.roles.filter((r) => r.share === undefined).length;
-    const fits = n.roles.filter((r) => p.roles.includes(r.role)).map((r): [string, number] => [r.role, r.share ?? Math.max(0, 1 - explicit) / open]);
-    const total = fits.reduce((sum, [, share]) => sum + share, 0);
-    return total > 0 ? fits.map(([role, share]) => [role, share / total]) : [[primary, 1]];
-  };
   model.months = [...months].sort((a, b) => a - b);
   const byPerson = new Map<string, Booking[]>();
   for (const b of model.bookings) { if (!byPerson.has(b.person)) byPerson.set(b.person, []); byPerson.get(b.person)!.push(b); }
@@ -477,7 +486,7 @@ export function compile(files: SourceFile[], opts: CompileOptions = {}): { model
           else cell.unspecified += part.hours;
         }
         cell.parts.push(...parts);
-        for (const part of parts) for (const [role, share] of creditedRoles(p, part.path)) {
+        for (const part of parts) for (const [role, share] of creditedRoles(p, model.nodes.get(part.path)!)) {
           const root = path.split(".")[0];
           add3(model.supply, root, role, k, (part.usable[0] + part.usable[1]) * share);
           add3(pastSupply, root, role, k, part.usable[0] * share);

@@ -1,12 +1,14 @@
 #!/usr/bin/env node
-// pbt CLI: lint | report | xlsx | match, and the assistant commands
+// pbt CLI: lint | report | xlsx | level | match, and the assistant commands
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ASSISTANT_USAGE, isAssistantCommand, runAssistant, type Io } from "./assistant-cli.ts";
 import { compile, type SourceFile } from "./compile.ts";
 import { dayNum, fmt } from "./dates.ts";
+import { level, levelText } from "./level.ts";
 import { renderReport } from "./report.ts";
+import { isSheet, withSheet } from "./timesheet.ts";
 import { profileRows } from "./views.ts";
 
 export function readPlan(dir: string): SourceFile[] {
@@ -29,6 +31,7 @@ const USAGE = `usage:
   pbt lint   <dir> [--info]           print diagnostics, exit 1 on errors
   pbt report <dir> [-o plan.html]      write the self-contained HTML report
   pbt xlsx   <dir> [-o plan.xlsx]      write the spreadsheet export
+  pbt level  <dir>                     suggest dates and bookings that fit; writes nothing
   pbt match  <dir> --profile ID        print qualification checks as JSON
   pbt match  <dir> --task ROOT.task    use the task's inherited profile
 matching: --include-inactive includes people marked inactive; no bookings are changed
@@ -44,7 +47,14 @@ const DISK: Io = {
 async function main(argv: string[]): Promise<number> {
   const [cmd, dir, ...rest] = argv;
   if (!cmd || !dir || cmd === "-h" || cmd === "--help") { console.log(USAGE); return cmd ? 0 : 2; }
-  if (isAssistantCommand(cmd)) return runAssistant(cmd, argv.slice(1), DISK);
+  if (isAssistantCommand(cmd)) {
+    const sheet = cmd === "history" ? argv[argv.indexOf("--import", 1) + 1] : undefined;
+    if (argv.includes("--import") && isSheet(sheet)) {
+      try { return runAssistant(cmd, argv.slice(1), await withSheet(DISK, sheet, readFileSync(sheet))); }
+      catch (e) { console.error((e as Error).message); return 2; }
+    }
+    return runAssistant(cmd, argv.slice(1), DISK);
+  }
   if (cmd === "mcp") { const { serve } = await import("./mcp.ts"); return serve(dir); }
   const flag = (n: string) => { const i = rest.indexOf(n); return i >= 0 ? rest[i + 1] : undefined; };
   const asOfS = flag("--as-of");
@@ -73,6 +83,11 @@ async function main(argv: string[]): Promise<number> {
     const w = diagnostics.filter((d) => d.level === "warning").length;
     console.log(`\n${files.length} files · ${errors} errors · ${w} warnings`);
     return errors ? 1 : 0;
+  }
+  if (cmd === "level") {
+    if (errors) { console.error("Plan has errors. Run lint before leveling."); return 1; }
+    console.log(levelText(level(files, model, asOf)));
+    return 0;
   }
   if (cmd === "report") {
     const out = flag("-o") ?? "plan.html";

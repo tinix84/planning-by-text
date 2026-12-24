@@ -9,7 +9,8 @@ import { dayNum, fmt } from "./dates.ts";
 import type { Diag } from "./parse.ts";
 import { renderReport } from "./report.ts";
 import { loadPct, loadRows, monthHeaders, roleRows } from "./views.ts";
-import { Workspace, type ProposalView } from "./workspace.ts";
+import { isSheet, withSheet } from "./timesheet.ts";
+import { SHEETS, Workspace, type ProposalView } from "./workspace.ts";
 
 const LIMIT = 25_000; // characters in one answer
 
@@ -70,13 +71,14 @@ export function createServer(ws: Workspace): McpServer {
   const file = (what: string) => z.string().min(1).max(400).describe(`${what}, relative to the workspace`);
 
   // Commands shared with the CLI. Exit code 1 means "has findings", which is an answer; 2 means the call was wrong.
-  const run = (cmd: string, argv: string[], proposal?: string) => {
+  const run = async (cmd: string, argv: string[], proposal?: string, sheet?: string) => {
     const out: string[] = [];
-    const code = runAssistant(cmd, argv, {
+    const io: Io = {
       read: (p) => ws.read(p, proposal), exists: (p) => ws.exists(p, proposal), readPlan: (d) => ws.plan(d, proposal),
       list: (d) => ws.files(d).map((f) => f.slice(ws.name(d) ? ws.name(d).length + 1 : 0)).filter((f) => !f.includes("/")),
       write: (p, t) => ws.write(p, t), print: (t) => out.push(t), warn: (t) => out.push(t),
-    });
+    };
+    const code = runAssistant(cmd, argv, sheet ? await withSheet(io, sheet, ws.readSheet(sheet)) : io);
     if (code === 2) throw new Error(out[0]);
     return say(out.join("\n"));
   };
@@ -95,8 +97,8 @@ export function createServer(ws: Workspace): McpServer {
     inputSchema: z.strictObject({ folder: z.string().max(400).default("").describe("Only this folder"), offset, limit }), annotations: reads,
   }, async ({ folder, offset, limit }) => {
     const files = ws.files(folder), plans = files.flatMap((f) => /(^|\/)registry\.pbt$/.test(f) ? [f.slice(0, -"/registry.pbt".length) || "(the workspace itself)"] : []);
-    const open = ws.proposals();
-    return say([`Plans: ${plans.join(", ") || "none with a registry.pbt"}`, `Open proposals: ${open.map((p) => `${p.id} "${p.title}"`).join(", ") || "none"}`, "", "Files:", page(files, offset, limit)].join("\n"));
+    const open = ws.proposals(), sheets = ws.files(folder, SHEETS);
+    return say([`Plans: ${plans.join(", ") || "none with a registry.pbt"}`, `Open proposals: ${open.map((p) => `${p.id} "${p.title}"`).join(", ") || "none"}`, ...(sheets.length ? [`Spreadsheets, for pbt_import_hours: ${sheets.join(", ")}`] : []), "", "Files:", page(files, offset, limit)].join("\n"));
   });
 
   server.registerTool("pbt_read", {
@@ -225,9 +227,9 @@ Give a title to start, or a proposal ID to refine one. All edits of a call apply
 
   server.registerTool("pbt_import_hours", {
     title: "Import a timesheet",
-    description: "Merges a CSV (entry,task,date,hours) from the workspace into the folder's actuals.csv. Importing it again changes nothing; an entry corrected in the source replaces the old one. Call it when the planner asks for the import.",
-    inputSchema: z.strictObject({ folder: file("Folder with .past files"), csv: file("Timesheet CSV") }), annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
-  }, async ({ folder, csv }) => run("history", [path(folder), "--import", csv]));
+    description: "Merges logged hours from the workspace into the folder's actuals.csv. Takes an Excel file with the columns Date, Person, Work item and Hours, or a CSV (entry,task,date,hours[,person]). Importing it again changes nothing. A corrected CSV entry replaces the old one. An Excel file replaces each person's earlier Excel rows between their first and last date in it. Call it when the planner asks for the import.",
+    inputSchema: z.strictObject({ folder: file("Folder with .past files"), file: file("Excel file or timesheet CSV") }), annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  }, async ({ folder, file }) => run("history", [path(folder), "--import", path(file)], undefined, isSheet(file) ? file : undefined));
 
   return server;
 }

@@ -18,7 +18,7 @@ export const ASSISTANT_USAGE = `planning assistant:
   pbt review   <dir> --brief file.brief [--history dir]           trace tasks and mandatory conditions
   pbt diff     <dir> <proposed-dir> [--accept]                    show, or accept, a proposed revision
   pbt slots    <file.slots>                                       hour-level check of people and equipment
-  pbt history  <dir> [--import timesheet.csv]                     planned against actual hours, with lessons
+  pbt history  <dir> [--import hours.xlsx|timesheet.csv]          planned against actual hours, with lessons
   pbt replay   <history-dir> [--case TASK | --estimates file.csv] estimate benchmark
   pbt pilot    <runs.csv>                                         working-time benchmark
   pbt mcp      <folder>                                           serve the folder to an AI assistant over MCP (stdio)`;
@@ -159,7 +159,7 @@ const COMMANDS: Record<string, Command> = {
     if (file) {
       const m = mergeEntries(io.exists(store) ? readEntries(io.read(store), store) : [], readEntries(io.read(file), file));
       io.write(store, writeEntries(m.entries));
-      io.print(`${m.added} entries added, ${m.repeated} already imported, ${m.corrected.length} corrected${m.corrected.length ? ` (${m.corrected.join(", ")})` : ""}\n`);
+      io.print(`${m.added} entries added, ${m.repeated} already imported, ${m.corrected.length} corrected${m.corrected.length ? ` (${m.corrected.join(", ")})` : ""}${m.removed ? `, ${m.removed} removed because the sheet no longer has them` : ""}\n`);
     }
     const h = readHistory(io, dir);
     for (const v of variances(h)) {

@@ -63,7 +63,7 @@ Work in one `.brief` file. `examples/coffee/kiosk.brief` shows every kind of lin
 
 ## 7. Learn
 
-1. Import hours with `pbt history <folder> --import <timesheet.csv>`. Never type actual hours into a record.
+1. Import hours with `pbt history <folder> --import <hours.xlsx or timesheet.csv>`. Never type actual hours into a record.
 2. Write a `job` line with the baseline effort, the kind and the site facts. An overrun without an explanation stays open. Ask; do not guess.
 3. Record an explanation as `lesson <task> 2h outlet:no "..." source "..."`. Give the fact only when the extra work depended on it.
 4. Record a trial as `result <task> <measure> <value> <date> source "..."`. A condition is demonstrated only by such a result.

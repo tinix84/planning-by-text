@@ -109,8 +109,17 @@ npm install
 node src/cli.ts lint   test/fixtures/basic            # exit 1 on errors
 node src/cli.ts report test/fixtures/basic -o plan.html
 node src/cli.ts xlsx   test/fixtures/basic -o plan.xlsx
+node src/cli.ts level  examples/matrix-rd --as-of 2027-01-01
 npm test
 ```
+
+`level` suggests how to make remaining work fit and writes nothing. It places tasks by priority (`!1` first, no mark last), then by the longest chain of work behind them. A task keeps its dates if booked and free hours cover it. Otherwise it gets the smallest change of dates that fits before the next task and the end of its parent. The output has:
+
+- changed task lines, with a note when a move uses time before a later task, which may have been a waiting time
+- booking lines with `status:requested`, in steps of 5%, for people who have the role and are not below the task's qualification profile
+- work that does not fit, people booked above capacity, and work left out
+
+Suggestions belong together, because each task is placed after the ones before it. Started work moves only if it states its progress with `left:` or `done:`. The result is one workable proposal and may not be the best one.
 
 Migrating legacy data (`resources.md` allocation list + effort spreadsheet):
 
@@ -164,7 +173,7 @@ node src/cli.ts draft    kiosk.brief --option BATCH -o plan       # schedule bac
 node src/cli.ts review   plan --brief kiosk.brief --history history
 node src/cli.ts diff     plan proposed                            # nothing is saved without --accept
 node src/cli.ts slots    trial.slots                              # clock times for one event
-node src/cli.ts history  history --import timesheet.csv           # repeated imports change nothing
+node src/cli.ts history  history --import hours.xlsx              # repeated imports change nothing
 ```
 
 [The recorded walkthrough](docs/runs/coffee-walkthrough.md) shows each command with its output.
@@ -186,7 +195,15 @@ lesson SITE_A.setup 2h outlet:no "Fit an outlet" source "Technician's note"
 result KIOSK.trial cups_15 20 2027-08-31 source "Trial sheet"
 ```
 
-The timesheet CSV has the columns `entry,task,date,hours`. The entry ID makes a repeated import harmless. Which system supplies it is still open ([#26](https://github.com/tinix84/planning-by-text/issues/26)).
+Log hours in a simple Excel file, such as [`examples/coffee/imports/hours.xlsx`](examples/coffee/imports/hours.xlsx). The first row of the first sheet names the columns; their order is free and other columns are ignored:
+
+| Date | Person | Work item | Hours |
+| --- | --- | --- | --- |
+| 2027-03-01 | tom | SITE_A.setup | 4 |
+
+Rows for the same person, day and work item add up. If one row is wrong, nothing is imported and the message names the row. A repeated import changes nothing. For each person, the file replaces the hours imported from Excel earlier, between that person's first and last date in the file, so keep adding to one file and import it again. Use one source per job: the same hours from an Excel file and from a CSV count twice. Keep real hours in `data/`, which is git-ignored.
+
+A timesheet CSV works too, with the columns `entry,task,date,hours` and optionally `person` at the end. Its entry IDs make a repeated import harmless. A mapping file for other systems is not built ([ADR 0018](docs/adr/0018-actual-hours-use-a-neutral-csv.md)).
 
 A `.slots` file holds clock times: `person @op role:OPS`, `resource BREWER`, `hours @op 2027-08-31 09:00-12:00`, `booked @op 2027-08-31 10:00-11:00 status:confirmed "Stock count"`, `need trial 2027-08-31 09:00-11:00 role:OPS BREWER`.
 
