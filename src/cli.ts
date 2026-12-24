@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// pbt CLI: lint | report | xlsx
-import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+// pbt CLI: lint | report | xlsx | match, and the assistant commands
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ASSISTANT_USAGE, isAssistantCommand, runAssistant, type Io } from "./assistant-cli.ts";
 import { compile, type SourceFile } from "./compile.ts";
 import { dayNum, fmt } from "./dates.ts";
 import { renderReport } from "./report.ts";
@@ -31,11 +32,20 @@ const USAGE = `usage:
   pbt match  <dir> --profile ID        print qualification checks as JSON
   pbt match  <dir> --task ROOT.task    use the task's inherited profile
 matching: --include-inactive includes people marked inactive; no bookings are changed
-options: --as-of YYYY-MM-DD (date from which remaining effort is spread; default today)`;
+options: --as-of YYYY-MM-DD (date from which remaining effort is spread; default today)
+${ASSISTANT_USAGE}`;
+
+const DISK: Io = {
+  read: (p) => readFileSync(p, "utf8"), exists: existsSync, list: (d) => readdirSync(d), readPlan,
+  write: (p, text) => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); },
+  print: (t) => console.log(t), warn: (t) => console.error(t),
+};
 
 async function main(argv: string[]): Promise<number> {
   const [cmd, dir, ...rest] = argv;
   if (!cmd || !dir || cmd === "-h" || cmd === "--help") { console.log(USAGE); return cmd ? 0 : 2; }
+  if (isAssistantCommand(cmd)) return runAssistant(cmd, argv.slice(1), DISK);
+  if (cmd === "mcp") { const { serve } = await import("./mcp.ts"); return serve(dir); }
   const flag = (n: string) => { const i = rest.indexOf(n); return i >= 0 ? rest[i + 1] : undefined; };
   const asOfS = flag("--as-of");
   const asOf = asOfS ? dayNum(+asOfS.slice(0, 4), +asOfS.slice(5, 7), +asOfS.slice(8, 10)) : today();

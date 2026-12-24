@@ -1,0 +1,5 @@
+planner,brief,method,minutes,corrections,checklist_passed,conflict_found
+P1,A,current,0,0,no,no
+P1,B,assisted,0,0,no,no
+P2,B,current,0,0,no,no
+P2,A,assisted,0,0,no,no
