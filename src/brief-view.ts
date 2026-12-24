@@ -1,6 +1,7 @@
 // One list of blocks, written as Markdown for the terminal (and the assistant) or as a self-contained page.
 import { backward, show, STAFF_HOURS, type Comparison, type Judged } from "./brief.ts";
 import { fmt } from "./dates.ts";
+import { drawForecast, forecastStyle, watchForecast, type Drawn as DrawnForecast } from "./forecast-view.ts";
 import type { Diag } from "./parse.ts";
 import { BOX, layout, type Pert } from "./pert.ts";
 
@@ -9,7 +10,8 @@ export type Block =
   | { kind: "p"; text: string; strong?: boolean }
   | { kind: "ul" | "ol"; items: string[] }
   | { kind: "table"; head: string[]; rows: string[][] }
-  | { kind: "network"; pert: Pert; dates: string[] }; // a drawing, so only the page shows it
+  | { kind: "network"; pert: Pert; dates: string[] } // the drawings: only the page shows them
+  | { kind: "forecast" } & DrawnForecast;
 
 export function comparisonBlocks(c: Comparison, diags: Diag[]): Block[] {
   const { brief, judged, decision } = c;
@@ -104,7 +106,7 @@ ${table(["Step", "Start", "Finish", "Latest start", "Slack", "Best / likely / wo
 }
 
 export function toMarkdown(all: Block[]): string {
-  const blocks = all.filter((b) => b.kind !== "network");
+  const blocks = all.filter((b) => b.kind !== "network" && b.kind !== "forecast");
   const bar = (s: string) => s.replaceAll("|", "\\|");
   return blocks.map((b) => {
     if (b.kind === "h") return `${"#".repeat(b.level)} ${b.text}`;
@@ -126,6 +128,7 @@ export function toHtml(blocks: Block[], title: string): string {
     if (b.kind === "p") return `<p${b.strong ? ' class="key"' : ""}>${esc(b.text)}</p>`;
     if (b.kind === "table") return table(b.head, b.rows);
     if (b.kind === "network") return drawNetwork(b);
+    if (b.kind === "forecast") return `${drawForecast(b)}\n<script>(${watchForecast})()</script>`;
     return `<${b.kind}>${b.items.map((x) => `<li>${esc(x)}</li>`).join("")}</${b.kind}>`;
   }).join("\n");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
@@ -136,7 +139,7 @@ h1{font-size:26px;margin:0 0 8px}h2{font-size:19px;margin:32px 0 8px;padding-top
 ul,ol{margin:4px 0 12px;padding-left:24px}.key{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:10px 14px;font-weight:600}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;overflow-wrap:normal}th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}thead th{background:var(--soft)}tbody th{font-weight:500}
 .ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}.gap{color:var(--gap);font-weight:600}
-${networkStyle}summary{cursor:pointer;margin:10px 0}
+${networkStyle}${forecastStyle}summary{cursor:pointer;margin:10px 0}
 @media print{.net{break-inside:auto}.step{break-inside:avoid}}
 </style></head><body><main>
 ${body}

@@ -18,3 +18,4 @@
 | 2026-12-24 | [0020: Improve a route by simulation and ranked levers](docs/adr/0020-improve-routes-by-simulation-and-ranked-levers.md) |
 | 2026-12-24 | [0021: Trace needs to tests in a trace file](docs/adr/0021-trace-needs-to-tests-in-a-trace-file.md) |
 | 2026-12-24 | [0022: Work on a route in the browser](docs/adr/0022-work-on-a-route-in-the-browser.md) |
+| 2026-12-24 | [0023: Forecast time, hours and money from the same runs](docs/adr/0023-forecast-time-hours-and-money-from-the-same-runs.md) |

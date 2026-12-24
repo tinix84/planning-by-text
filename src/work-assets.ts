@@ -9,10 +9,15 @@ export const workBody = `<header><div class="wide">
 </div></div></header>
 <main class="wide">
 <section class="map" aria-label="Plan from the goal back to the first action">
-<div class="bar"><div role="group" aria-label="View"><button data-view="rocks">Big rocks</button><button data-view="all">Every step</button><button data-view="pert">PERT network</button></div>
+<div class="bar"><div role="group" aria-label="View"><button data-view="rocks">Big rocks</button><button data-view="all">Every step</button><button data-view="pert">PERT network</button><button data-view="money">P10-P50-P90</button></div>
 <button id="back">Walk back from the goal</button></div>
 <p id="about"></p>
 <div id="canvas"></div>
+<section id="prices" hidden><h2>Rates and prices</h2><p>Change a figure and leave the field. The curves are calculated again.</p><div id="figures" class="fields"></div>
+<details><summary>Add a purchase</summary><form id="buy"><label for="buy-title">What is bought<input id="buy-title" required maxlength="120"></label><div class="fields">
+<label for="buy-price">Price<input id="buy-price" type="number" min="0" step="any" required></label>
+<label for="buy-pay">Paid, days after the step<input id="buy-pay" type="number" min="0" max="9999" required value="0"></label>
+<label for="buy-step">Ordered or done in<select id="buy-step"></select></label></div><button class="go">Add the purchase</button></form></details></section>
 </section>
 <aside>
 <div id="error" role="alert" hidden></div>
@@ -36,7 +41,7 @@ h2{font-size:20px;line-height:1.2;margin:0 0 8px}h3{font-size:16px;margin:16px 0
 aside{display:grid;gap:28px}
 button,input,select{font:inherit;color:inherit}button{min-height:44px;padding:8px 14px;background:none;border:1px solid var(--muted);border-radius:6px;cursor:pointer}button:hover{background:var(--soft)}button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--rock);outline-offset:2px}
-.bar{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px}.bar [role=group]{display:flex}.bar [role=group] button{border-radius:0;margin-left:-1px}.bar [role=group] button:first-child{border-radius:6px 0 0 6px;margin:0}.bar [role=group] button:last-child{border-radius:0 6px 6px 0}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px}.bar [role=group]{display:flex;flex-wrap:wrap;row-gap:4px}.bar [role=group] button{border-radius:0;margin-left:-1px}.bar [role=group] button:first-child{border-radius:6px 0 0 6px;margin:0}.bar [role=group] button:last-child{border-radius:0 6px 6px 0}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #back,.go{background:var(--rock);border-color:var(--rock);color:var(--on);font-weight:600}#back:hover,.go:hover{background:var(--rock);filter:brightness(1.1)}
 #canvas{overflow-x:auto}.time{position:relative}
 .time .axis{position:absolute;left:0;right:0;border-top:1px solid var(--line);font-size:13px;color:var(--muted);line-height:1.2;padding-top:2px;pointer-events:none}
@@ -53,6 +58,7 @@ button,input,select{font:inherit;color:inherit}button{min-height:44px;padding:8p
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px 12px;margin:8px 0;align-items:end}label{display:block;font-size:14px}input,select{display:block;width:100%;min-height:44px;padding:8px;border:1px solid var(--muted);border-radius:6px;background:var(--bg);font-size:16px}
 .links button{display:block;width:100%;text-align:left;margin:4px 0;background:var(--bg);line-height:1.3}
 details{margin-top:10px}summary{cursor:pointer;min-height:32px}
+.pvalues{margin-bottom:12px}.pvalues td{font-weight:600}#prices{margin-top:28px}#prices .fields{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 #error{border:2px solid var(--bad);color:var(--bad);padding:12px;border-radius:6px}
 pre{margin:0 0 12px;padding:12px;background:var(--soft);font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow-y:auto}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}tbody th{font-weight:500}

@@ -88,6 +88,18 @@ _Avoid_: milestone, bottleneck
 The date by which the outcome is reached in an agreed share of simulated runs, normally 80%.
 _Avoid_: estimate, deadline
 
+**P10, P50, P90**:
+The values that 10%, 50% and 90% of the simulated runs stay at or below, for the finish, the hours or the money.
+_Avoid_: best, likely and worst (those are the inputs)
+
+**Joint chance**:
+The share of runs that meet the date and the money available, both at once.
+_Avoid_: confidence (that is the share the planner asks for)
+
+**Funds**:
+The money available for the whole route: hours, purchases, risks and levers.
+_Avoid_: budget (that is for the levers only)
+
 **Need**:
 Something a law or a user demands of the product, with its source. It is the start of a trace.
 _Avoid_: mandatory condition (that chooses between options)

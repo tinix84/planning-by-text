@@ -18,6 +18,15 @@ Adding up the estimates alone gives 2028-08-09. The start is 2027-01-04.
 
 Critical path at the estimates: Agree what the family needs from the house → Design the house → Apply for the building permit → Get quotes and sign the contractors → Excavate and pour the foundation → Build walls and ceilings → Measure the openings and order the windows → Fit the windows and close the shell → Pipes, wiring and heating → Pour the 50 mm floor screed and let it dry → Floors, paint, kitchen and bathrooms → Final inspection and permission to move in → Move in. A delay of any of these steps moves the finish.
 
+## Time, hours and money
+
+P10 is reached in 10% of the runs, P50 in half and P90 in 90%.
+
+|  | P10 | P50 | P90 |
+| --- | --- | --- | --- |
+| Finish | 2028-09-13 | 2028-10-30 | 2028-12-26 |
+| Hours of work | 6,384 | 6,718 | 7,103 |
+
 ## What decides the date
 
 | Step | Decides the date in | Work | Waiting after it |
@@ -84,6 +93,15 @@ Taken so far: Order the windows from the drawings, before the walls stand (WINDO
 
 Critical path at the estimates: Agree what the family needs from the house → Design the house → Apply for the building permit → Get quotes and sign the contractors → Excavate and pour the foundation → Build walls and ceilings → Build the roof → Fit the windows and close the shell → Pipes, wiring and heating → Pour the 50 mm floor screed and let it dry → Floors, paint, kitchen and bathrooms → Final inspection and permission to move in → Move in. A delay of any of these steps moves the finish.
 
+## Time, hours and money
+
+P10 is reached in 10% of the runs, P50 in half and P90 in 90%.
+
+|  | P10 | P50 | P90 |
+| --- | --- | --- | --- |
+| Finish | 2028-07-20 | 2028-08-31 | 2028-10-26 |
+| Hours of work | 6,384 | 6,718 | 7,103 |
+
 ## What decides the date
 
 | Step | Decides the date in | Work | Waiting after it |
@@ -148,6 +166,15 @@ Taken so far: Order the windows from the drawings, before the walls stand (WINDO
 
 Critical path at the estimates: Agree what the family needs from the house → Design the house → Apply for the building permit → Excavate and pour the foundation → Build walls and ceilings → Build the roof → Fit the windows and close the shell → Pipes, wiring and heating → Pour the 50 mm floor screed and let it dry → Floors, paint, kitchen and bathrooms → Final inspection and permission to move in → Move in. A delay of any of these steps moves the finish.
 
+## Time, hours and money
+
+P10 is reached in 10% of the runs, P50 in half and P90 in 90%.
+
+|  | P10 | P50 | P90 |
+| --- | --- | --- | --- |
+| Finish | 2028-06-05 | 2028-07-17 | 2028-09-11 |
+| Hours of work | 6,384 | 6,718 | 7,103 |
+
 ## What decides the date
 
 | Step | Decides the date in | Work | Waiting after it |
@@ -210,6 +237,15 @@ Taken so far: Order the windows from the drawings, before the walls stand (WINDO
 
 Critical path at the estimates: Agree what the family needs from the house → Design the house → Show the neighbours the drawings and settle their concerns → Apply for the building permit → Excavate and pour the foundation → Build walls and ceilings → Build the roof → Fit the windows and close the shell → Pipes, wiring and heating → Pour the 50 mm floor screed and let it dry → Floors, paint, kitchen and bathrooms → Final inspection and permission to move in → Move in. A delay of any of these steps moves the finish.
 
+## Time, hours and money
+
+P10 is reached in 10% of the runs, P50 in half and P90 in 90%.
+
+|  | P10 | P50 | P90 |
+| --- | --- | --- | --- |
+| Finish | 2028-06-02 | 2028-07-06 | 2028-08-23 |
+| Hours of work | 6,392 | 6,726 | 7,111 |
+
 ## What decides the date
 
 | Step | Decides the date in | Work | Waiting after it |
@@ -271,6 +307,15 @@ Taken so far: Order the windows from the drawings, before the walls stand (WINDO
 ## Network (PERT)
 
 Critical path at the estimates: Agree what the family needs from the house → Design the house → Show the neighbours the drawings and settle their concerns → Apply for the building permit → Excavate and pour the foundation → Build walls and ceilings → Put up the prefabricated roof → Fit the windows and close the shell → Pipes, wiring and heating → Pour the 50 mm floor screed and let it dry → Floors, paint, kitchen and bathrooms → Final inspection and permission to move in → Move in. A delay of any of these steps moves the finish.
+
+## Time, hours and money
+
+P10 is reached in 10% of the runs, P50 in half and P90 in 90%.
+
+|  | P10 | P50 | P90 |
+| --- | --- | --- | --- |
+| Finish | 2028-05-19 | 2028-06-22 | 2028-08-09 |
+| Hours of work | 6,072 | 6,406 | 6,791 |
 
 ## What decides the date
 
@@ -382,6 +427,20 @@ Adding up the estimates alone gives 2027-08-24. The start is 2027-08-09.
 
 Critical path at the estimates: Order the batch brewer → Set up the batch brewer → Trial the rush on site → Brew a regular and a decaf batch before the rush → Open the kiosk. A delay of any of these steps moves the finish.
 
+## Time, hours and money
+
+P10 is reached in 10% of the runs, P50 in half and P90 in 90%.
+
+|  | P10 | P50 | P90 |
+| --- | --- | --- | --- |
+| Finish | 2027-08-24 | 2027-09-01 | 2027-09-13 |
+| Hours of work | 2 | 2 | 2 |
+| Total cost | CHF 950 | CHF 950 | CHF 950 |
+
+The date holds in 52% of the runs, CHF 1,000 is enough in 100%, and both together hold in 52%.
+
+No rate is stated for OPS, BUY, so their hours count as free.
+
 ## What decides the date
 
 | Step | Decides the date in | Work | Waiting after it |
@@ -440,6 +499,20 @@ Taken so far: Time 20 cups on a borrowed brewer before ordering (BORROW). Cost: 
 
 Critical path at the estimates: Stock regular and decaf grounds and cups → Time 20 cups, four of them decaf, on a borrowed brewer → Order the batch brewer → Set up the batch brewer → Trial the rush on site → Brew a regular and a decaf batch before the rush → Open the kiosk. A delay of any of these steps moves the finish.
 
+## Time, hours and money
+
+P10 is reached in 10% of the runs, P50 in half and P90 in 90%.
+
+|  | P10 | P50 | P90 |
+| --- | --- | --- | --- |
+| Finish | 2027-08-24 | 2027-08-30 | 2027-09-06 |
+| Hours of work | 4 | 4 | 4 |
+| Total cost | CHF 970 | CHF 970 | CHF 970 |
+
+The date holds in 77% of the runs, CHF 1,000 is enough in 100%, and both together hold in 77%.
+
+No rate is stated for OPS, BUY, so their hours count as free.
+
 ## What decides the date
 
 | Step | Decides the date in | Work | Waiting after it |
@@ -496,6 +569,20 @@ Taken so far: Time 20 cups on a borrowed brewer before ordering (BORROW); Check 
 ## Network (PERT)
 
 Critical path at the estimates: Stock regular and decaf grounds and cups → Time 20 cups, four of them decaf, on a borrowed brewer → Order the batch brewer → Set up the batch brewer → Trial the rush on site → Brew a regular and a decaf batch before the rush → Open the kiosk. A delay of any of these steps moves the finish.
+
+## Time, hours and money
+
+P10 is reached in 10% of the runs, P50 in half and P90 in 90%.
+
+|  | P10 | P50 | P90 |
+| --- | --- | --- | --- |
+| Finish | 2027-08-23 | 2027-08-26 | 2027-09-01 |
+| Hours of work | 5 | 5 | 5 |
+| Total cost | CHF 970 | CHF 970 | CHF 970 |
+
+The date holds in 93% of the runs, CHF 1,000 is enough in 100%, and both together hold in 93%.
+
+No rate is stated for OPS, BUY, so their hours count as free.
 
 ## What decides the date
 
@@ -603,6 +690,18 @@ Adding up the estimates alone gives 2027-08-19. The start is 2027-01-11.
 
 Critical path at the estimates: Agree what a beginner must be able to do → List the rules that apply, and why the others do not → Assess the safety and security risks → Write the requirements, each with its test → Fix the power limits, the main parts and the block diagram → Draw the circuit → Order the parts with long delivery → Order the prototype boards → Test each circuit: power, USB, clock, sensor → Run the first program on the real board → Book the laboratory and send the boards → EMC test in the laboratory → Complete the technical file → Sign the EU declaration of conformity → Produce the first batch → Ship the first boards to the shops. A delay of any of these steps moves the finish.
 
+## Time, hours and money
+
+P10 is reached in 10% of the runs, P50 in half and P90 in 90%.
+
+|  | P10 | P50 | P90 |
+| --- | --- | --- | --- |
+| Finish | 2027-09-01 | 2027-10-18 | 2027-12-08 |
+| Hours of work | 882 | 926 | 985 |
+| Total cost | EUR 103,791 | EUR 111,601 | EUR 120,075 |
+
+The date holds in 10% of the runs, EUR 117,000 is enough in 80%, and both together hold in 10%.
+
 ## What decides the date
 
 | Step | Decides the date in | Work | Waiting after it |
@@ -670,6 +769,18 @@ Taken so far: Reserve the laboratory slot when the layout starts (SLOT). Cost: E
 
 Critical path at the estimates: Agree what a beginner must be able to do → List the rules that apply, and why the others do not → Assess the safety and security risks → Write the requirements, each with its test → Fix the power limits, the main parts and the block diagram → Draw the circuit → Order the parts with long delivery → Order the prototype boards → Test each circuit: power, USB, clock, sensor → Run the first program on the real board → Prepare the test plan and send the boards → EMC test in the laboratory → Complete the technical file → Sign the EU declaration of conformity → Produce the first batch → Ship the first boards to the shops. A delay of any of these steps moves the finish.
 
+## Time, hours and money
+
+P10 is reached in 10% of the runs, P50 in half and P90 in 90%.
+
+|  | P10 | P50 | P90 |
+| --- | --- | --- | --- |
+| Finish | 2027-08-09 | 2027-09-20 | 2027-11-09 |
+| Hours of work | 886 | 930 | 989 |
+| Total cost | EUR 104,671 | EUR 112,481 | EUR 120,955 |
+
+The date holds in 37% of the runs, EUR 117,000 is enough in 76%, and both together hold in 37%.
+
 ## What decides the date
 
 | Step | Decides the date in | Work | Waiting after it |
@@ -735,6 +846,18 @@ Taken so far: Reserve the laboratory slot when the layout starts (SLOT); Measure
 
 Critical path at the estimates: Agree what a beginner must be able to do → List the rules that apply, and why the others do not → Assess the safety and security risks → Write the requirements, each with its test → Fix the power limits, the main parts and the block diagram → Draw the circuit → Order the parts with long delivery → Order the prototype boards → Test each circuit, measure the emissions and fix them → Run the first program on the real board → Prepare the test plan and send the boards → EMC test in the laboratory → Complete the technical file → Sign the EU declaration of conformity → Produce the first batch → Ship the first boards to the shops. A delay of any of these steps moves the finish.
 
+## Time, hours and money
+
+P10 is reached in 10% of the runs, P50 in half and P90 in 90%.
+
+|  | P10 | P50 | P90 |
+| --- | --- | --- | --- |
+| Finish | 2027-08-10 | 2027-09-01 | 2027-10-18 |
+| Hours of work | 918 | 962 | 1,021 |
+| Total cost | EUR 107,245 | EUR 112,897 | EUR 120,854 |
+
+The date holds in 48% of the runs, EUR 117,000 is enough in 75%, and both together hold in 45%.
+
 ## What decides the date
 
 | Step | Decides the date in | Work | Waiting after it |
@@ -798,6 +921,18 @@ Taken so far: Reserve the laboratory slot when the layout starts (SLOT); Measure
 
 Critical path at the estimates: Agree what a beginner must be able to do → List the rules that apply, and why the others do not → Assess the safety and security risks → Write the requirements, each with its test → Fix the power limits, the main parts and the block diagram → Draw the circuit → Order the parts with long delivery → Order the prototype boards → Test each circuit, measure the emissions and fix them → Run the first program on the real board → Prepare the test plan and send the boards → EMC test in the laboratory → Complete the technical file → Sign the EU declaration of conformity → Produce the first batch → Ship the first boards to the shops. A delay of any of these steps moves the finish.
 
+## Time, hours and money
+
+P10 is reached in 10% of the runs, P50 in half and P90 in 90%.
+
+|  | P10 | P50 | P90 |
+| --- | --- | --- | --- |
+| Finish | 2027-08-09 | 2027-08-27 | 2027-10-08 |
+| Hours of work | 926 | 970 | 1,029 |
+| Total cost | EUR 107,971 | EUR 112,686 | EUR 120,017 |
+
+The date holds in 59% of the runs, EUR 117,000 is enough in 79%, and both together hold in 53%.
+
 ## What decides the date
 
 | Step | Decides the date in | Work | Waiting after it |
@@ -859,6 +994,18 @@ Taken so far: Reserve the laboratory slot when the layout starts (SLOT); Measure
 ## Network (PERT)
 
 Critical path at the estimates: Agree what a beginner must be able to do → List the rules that apply, and why the others do not → Assess the safety and security risks → Write the requirements, each with its test → Fix the power limits, the main parts and the block diagram → Order the parts with long delivery → Order the prototype boards → Test each circuit, measure the emissions and fix them → Run the first program on the real board → Prepare the test plan and send the boards → EMC test in the laboratory → Complete the technical file → Sign the EU declaration of conformity → Produce the first batch → Ship the first boards to the shops. A delay of any of these steps moves the finish.
+
+## Time, hours and money
+
+P10 is reached in 10% of the runs, P50 in half and P90 in 90%.
+
+|  | P10 | P50 | P90 |
+| --- | --- | --- | --- |
+| Finish | 2027-07-23 | 2027-08-11 | 2027-09-22 |
+| Hours of work | 926 | 970 | 1,029 |
+| Total cost | EUR 108,571 | EUR 113,286 | EUR 120,617 |
+
+The date holds in 82% of the runs, EUR 117,000 is enough in 76%, and both together hold in 69%.
 
 ## What decides the date
 

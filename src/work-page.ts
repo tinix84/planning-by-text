@@ -1,9 +1,11 @@
 // Browser side of the interactive page. It holds the text of the two files; every figure comes from simulate().
 import { drawNetwork } from "./brief-view.ts";
+import { drawForecast, watchForecast } from "./forecast-view.ts";
+import type { Three } from "./forecast.ts";
 import { dayNum, fmt, isWorkday, ymd } from "./dates.ts";
 import type { PertStep } from "./pert.ts";
 import { parseSim, simulate, type Effect, type Simulation } from "./simulate.ts";
-import { addBefore, changedLines, editStep, toggleLever, type Texts } from "./work-edit.ts";
+import { addBefore, addBuy, changedLines, editStep, setMoney, toggleLever, type Texts } from "./work-edit.ts";
 
 const $ = (id: string) => document.getElementById(id)!;
 const given = JSON.parse($("data").textContent!) as Texts & { briefFile: string; simFile: string };
@@ -104,7 +106,37 @@ function leverButton(id: string): string {
   const note = e?.clash ? `, cannot be combined with ${e.clash}` : e?.affordable === false ? ", over the budget" : taken ? "" : `, ${pct(e!.outcome.chance)} on time`;
   return `<button class="lever" data-lever="${esc(id)}" aria-pressed="${taken}"${blocked ? " disabled" : ""}>${esc(lever.title)}<strong>${gain}</strong><small>${esc(cost + note)}</small></button>`;
 }
-const touches = (id: string): string[] => { const l = result.sim.levers.get(id)!; return [...l.steps.keys(), ...[...l.spreads.values(), ...l.risks.values()].map((x) => x.path)]; };
+/** The spread as figures and curves. Every number comes from the same simulated runs. */
+function drawSpread(): string {
+  const f = result.forecast, unit = result.sim.unit, deadline = fmt(result.deadline);
+  const row = (name: string, v: Three, show: (x: number) => string) => `<tr><th>${name}</th>${v.map((x) => `<td>${esc(show(x))}</td>`).join("")}</tr>`;
+  const money = (x: number) => `${unit} ${Math.round(x).toLocaleString("en-US")}`.trim();
+  const joint = !f.priced ? "Enter hourly rates or purchases below to see the money too."
+    : f.funds === undefined ? `${money(f.fundsNeeded)} is enough in ${pct(result.sim.confidence)} of the runs. Enter the money available below to see the chance to meet the date and the money together.`
+    : `The date holds in ${pct(f.onTime)} of the runs and ${money(f.funds)} is enough in ${pct(f.withinFunds!)}. Both together hold in <strong>${pct(f.both!)}</strong>.`;
+  return `<div class="scroll"><table class="pvalues"><thead><tr><th></th><th>P10</th><th>P50</th><th>P90</th></tr></thead><tbody>${row("Finish", f.end, (x) => nice(dayNum(...result.days[x].split("-").map(Number) as [number, number, number])))}${row("Hours of work", f.hours, (x) => Math.round(x).toLocaleString("en-US"))}${f.priced ? row("Total cost", f.money, money) : ""}</tbody></table></div>
+<p>${joint}${f.unpriced.length ? ` Hours of ${esc(f.unpriced.join(", "))} have no rate and count as free.` : ""}</p>
+${drawForecast({ forecast: f, days: result.days, deadline, unit })}`;
+}
+/** The fields stay in place while their figures do not change, so the keyboard keeps its position. */
+function drawPrices(): void {
+  $("prices").hidden = view !== "money";
+  const { sim, pert, taken } = result, roles = [...new Set(pert.steps.flatMap((s) => s.step.roles.map((r) => r.role)))];
+  const buys = new Map([sim, ...taken].flatMap((c) => [...c.buys]));
+  const fields = [{ id: "funds", title: `Money available${sim.unit ? `, ${sim.unit}` : ""}`, value: sim.funds },
+    ...roles.map((r) => ({ id: `rate ${r}`, title: `${r}, per hour`, value: sim.rates.get(r) })), ...[...buys.values()].map((b) => ({ id: `buy ${b.id}`, title: b.title, value: b.price as number | undefined }))];
+  const key = JSON.stringify(fields.map((f) => [f.id, f.title]));
+  if ($("figures").dataset.key !== key) {
+    $("figures").dataset.key = key;
+    $("figures").innerHTML = fields.map((f) => `<label>${esc(f.title)}<input type="number" min="0" step="any" data-money="${esc(f.id)}"></label>`).join("");
+  }
+  document.querySelectorAll<HTMLInputElement>("[data-money]").forEach((x, i) => { x.value = fields[i].value === undefined ? "" : String(fields[i].value); });
+  const step = $("buy-step") as HTMLSelectElement, chosen = step.value;
+  step.innerHTML = pert.steps.map((s) => `<option value="${esc(s.step.path)}">${esc(s.step.title)}</option>`).join("");
+  if (pert.steps.some((s) => s.step.path === chosen)) step.value = chosen;
+}
+
+const touches = (id: string): string[] => { const l = result.sim.levers.get(id)!; return [...l.steps.keys(), ...[...l.spreads.values(), ...l.risks.values(), ...l.buys.values()].map((x) => x.path)]; };
 
 function drawPanel(): void {
   const panel = $("panel"), i = result.pert.steps.findIndex((s) => s.step.path === selected);
@@ -116,6 +148,7 @@ function drawPanel(): void {
   const levers = [...result.sim.levers.keys()].filter((id) => touches(id).includes(s.step.path));
   panel.innerHTML = `<h2><button id="close">Close</button>${esc(s.step.title)}</h2>
 <p>${short(result.dates[s.start])} to ${short(result.dates[s.finish])}${s.wait ? `, then ${days(s.wait)} of waiting` : ""}. ${s.slack ? `It can slip ${days(s.slack)} before the goal moves.` : "Any delay here moves the goal."}</p>
+<p>Work done by: ${result.forecast.steps.get(s.step.path)!.map((d, k) => `P${[10, 50, 90][k]} ${short(result.days[d])}`).join(", ")}.</p>
 <div class="links"><h3>What must be true just before this?</h3>${go(real.filter((l) => l.to === i).map((l) => l.from), "Nothing. This can start on the first day.")}</div>
 ${levers.length ? `<h3>Ways to change it</h3>${levers.map(leverButton).join("")}` : ""}
 <form id="edit"><h3>Is it really this big?</h3><div class="fields">
@@ -149,9 +182,9 @@ function draw(): void {
   $("cost").textContent = `${sim.unit} ${result.spent.toLocaleString("en-US")}`;
   $("budget").textContent = sim.budget === undefined ? "" : `of ${sim.budget.toLocaleString("en-US")}`;
   document.querySelectorAll<HTMLElement>("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
-  $("about").textContent = view === "pert" ? "" : `The goal is on top and time runs down to the first action. A block is as tall as the days it takes; the light part is waiting. ${view === "all" ? "On the left is the chain that decides the finish. The other steps stand beside it, and a dotted line shows how far each can slip." : "Only the chain that decides the finish is shown."}`;
+  $("about").textContent = view === "money" ? "P10 is reached in 10% of the simulated runs, P50 in half and P90 in 90%. Point at a curve, or tap it, to read its figures." : view === "pert" ? "" : `The goal is on top and time runs down to the first action. A block is as tall as the days it takes; the light part is waiting. ${view === "all" ? "On the left is the chain that decides the finish. The other steps stand beside it, and a dotted line shows how far each can slip." : "Only the chain that decides the finish is shown."}`;
   const at = $("canvas").scrollLeft;
-  $("canvas").innerHTML = view === "pert" ? drawNetwork({ kind: "network", pert: result.pert, dates: result.dates }) : drawTime(list);
+  $("canvas").innerHTML = view === "pert" ? drawNetwork({ kind: "network", pert: result.pert, dates: result.dates }) : view === "money" ? drawSpread() : drawTime(list);
   $("canvas").scrollLeft = at;
   if (view === "pert" && selected) document.querySelector(`#canvas [data-step="${result.pert.steps.findIndex((s) => s.step.path === selected)}"]`)?.classList.add("sel");
   $("back").textContent = walking ? "One step further back" : "Walk back from the goal";
@@ -165,7 +198,7 @@ function draw(): void {
   const rest = [...sim.levers.keys()].filter((id) => !shown.has(id));
   $("other-title").hidden = !rest.length;
   $("other").innerHTML = rest.map(leverButton).join("");
-  drawPanel();
+  drawPanel(); drawPrices();
   const name = (f: string) => f.split(/[\\/]/).at(-1), parts = (["brief", "sim"] as const).flatMap((k) => { const l = changedLines(original[k], texts[k]); return l.length ? [`${name(given[`${k}File`])}\n${l.join("\n")}`] : []; });
   $("lines").textContent = parts.join("\n\n"); $("lines").hidden = !parts.length;
   $("saved").textContent = !parts.length ? "Nothing changed yet. Take a change, or select a block to correct it." : store ? "Kept on this page. The plan itself changes only when you ask Claude to take these over." : "These are what-ifs. Copy them to take them over into the plan.";
@@ -188,6 +221,20 @@ document.addEventListener("click", (e) => {
   else if (box) { walking = false; select(result.pert.steps[+box].step.path, false); }
   else if (path) { walking = false; select(path, !at("#canvas")); }
 });
+document.addEventListener("change", (e) => {
+  const field = e.target as HTMLInputElement, [head, id] = field.dataset.money?.split(" ") ?? [];
+  if (!head) return;
+  if (field.value === "" || !field.checkValidity()) return drawPrices(); // back to the figure that counts
+  const value = field.valueAsNumber;
+  apply(() => ({ ...texts, sim: setMoney(texts.sim, head === "funds" ? { head } : { head: head as "rate" | "buy", id }, value) }));
+});
+$("buy").onsubmit = (e) => {
+  e.preventDefault();
+  const value = (id: string) => ($(id) as HTMLInputElement).value, buy = { title: value("buy-title"), path: value("buy-step"), price: +value("buy-price"), pay: +value("buy-pay") };
+  apply(() => ({ ...texts, sim: addBuy(texts.sim, buy) }));
+  ($("buy-title") as HTMLInputElement).value = ($("buy-price") as HTMLInputElement).value = "";
+};
+watchForecast();
 $("back").onclick = () => {
   const { steps, links } = result.pert, i = walking ? steps.findIndex((s) => s.step.path === selected) : -1;
   // Back along the chain that decides the finish; from a step beside it, to whatever it waited for last.
@@ -195,6 +242,7 @@ $("back").onclick = () => {
   const goal = steps.findIndex((_, k) => !links.some((l) => l.from === k));
   if (walking && !before) { walking = false; return select(undefined); }
   walking = true;
+  if (view === "money") view = "all";
   select(steps[before ? before.from : goal].step.path);
 };
 $("undo").onclick = () => { const last = past.pop(); if (last) { apply(() => last, false); void store?.save(texts); } };
