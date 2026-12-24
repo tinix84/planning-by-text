@@ -139,40 +139,48 @@ export function factor(u: number, low: number, high: number): number {
 const stepDays = (step: Step, factor = 1): number => step.sameDay ? 0 : workingDays(step, factor);
 
 type Work = { days: number; wait: number };
-type Network = { steps: Step[]; needs: number[][]; roles: string[][]; chain: number[] };
+type Network = { steps: Step[]; needs: number[][]; roles: string[][]; order: number[] };
 
 function network(steps: Step[]): Network {
   const index = new Map(steps.map((s, i) => [s.path, i])), needs = steps.map((s) => s.needs.map((n) => index.get(n)!));
-  const chain: number[] = [];
-  const longest = (i: number): number => chain[i] ??= stepDays(steps[i]) + (steps[i].lead as number ?? 0)
-    + Math.max(0, ...needs.flatMap((n, j) => n.includes(i) ? [longest(j)] : []));
+  // Days and number of steps from here to the outcome. The longest chain goes first, and a step always goes after its needs.
+  const chain: { days: number; steps: number }[] = [];
+  const longest = (i: number): { days: number; steps: number } => {
+    if (chain[i]) return chain[i];
+    const next = needs.flatMap((n, j) => n.includes(i) ? [longest(j)] : []);
+    return chain[i] = {
+      days: stepDays(steps[i]) + (steps[i].lead as number ?? 0) + Math.max(0, ...next.map((x) => x.days)),
+      steps: 1 + Math.max(0, ...next.map((x) => x.steps)),
+    };
+  };
   steps.forEach((_, i) => longest(i));
-  return { steps, needs, roles: steps.map((s) => s.roles.map((r) => r.role)), chain };
+  const order = steps.map((_, i) => i).sort((i, j) => chain[j].days - chain[i].days || chain[j].steps - chain[i].steps);
+  return { steps, needs, roles: steps.map((s) => [...new Set(s.roles.map((r) => r.role))]), order };
 }
 
 /**
  * Forward schedule in working days from the start. Each role is one team, so two of its steps never overlap. Waiting
- * time does not keep the team busy. `cause` is the step that a step had to wait for.
+ * time does not keep the team busy. The step with the longest chain behind it is placed first; the others use the gaps,
+ * so that a team never starts a long unimportant step just before an important one is ready. `cause` is the step that a
+ * step had to wait for.
  */
 export function schedule(net: Network, work: Work[]): { end: number; last: number; cause: number[] } {
-  const n = net.steps.length, ready = new Array<number>(n).fill(-1), cause = new Array<number>(n).fill(-1);
-  const free = new Map<string, { day: number; by: number }>();
+  const ready: number[] = [], cause: number[] = [], busy = new Map<string, { from: number; to: number; by: number }[]>();
   let end = 0, last = -1;
-  for (let placed = 0; placed < n; placed++) {
-    let pick = -1, from = Infinity, why = -1;
-    for (let i = 0; i < n; i++) {
-      if (ready[i] >= 0) continue;
-      let s = 0, c = -1;
-      for (const p of net.needs[i]) { if (ready[p] < 0) { s = Infinity; break; } if (ready[p] > s || c < 0) { s = Math.max(s, ready[p]); c = p; } }
-      if (s === Infinity) continue;
-      for (const r of net.roles[i]) { const f = free.get(r); if (f && f.day > s) { s = f.day; c = f.by; } }
-      if (s < from || (s === from && net.chain[i] > net.chain[pick])) { pick = i; from = s; why = c; }
+  for (const i of net.order) {
+    let from = 0, why = -1;
+    for (const p of net.needs[i]) if (why < 0 || ready[p] > from) { from = ready[p]; why = p; }
+    const { days, wait } = work[i];
+    for (let moved = days > 0; moved;) {
+      moved = false;
+      for (const r of net.roles[i]) for (const b of busy.get(r) ?? [])
+        if (from < b.to && b.from < from + days) { from = b.to; why = b.by; moved = true; }
     }
-    const done = from + work[pick].days;
-    ready[pick] = done + work[pick].wait;
-    cause[pick] = why;
-    for (const r of net.roles[pick]) free.set(r, { day: done, by: pick });
-    if (done > end || last < 0) { end = done; last = pick; }
+    const done = from + days;
+    ready[i] = done + wait;
+    cause[i] = why;
+    if (days > 0) for (const r of net.roles[i]) { const list = busy.get(r); if (list) list.push({ from, to: done, by: i }); else busy.set(r, [{ from, to: done, by: i }]); }
+    if (done > end || last < 0) { end = done; last = i; }
   }
   return { end, last, cause };
 }

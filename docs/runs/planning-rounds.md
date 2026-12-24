@@ -41,7 +41,7 @@ The uncertain facts that move the promised date most. An answer to the first one
 | Lay dry floor panels instead of wet screed (DRYFLOOR) | 42 days | 21% | CHF 9,000 |  |
 | Get quotes while the permit office decides (TENDER) | 34 days | 11% | nothing extra |  |
 | Add three masons for the walls (MASONS) | 25 days | 4% | CHF 16,000 |  |
-| Show the neighbours the drawings before applying (NEIGHBOUR) | 14 days | 0% | CHF 500 |  |
+| Show the neighbours the drawings before applying (NEIGHBOUR) | 13 days | 0% | CHF 500 |  |
 | Pay for express delivery of the kitchen (KITCHEN) | 0 days | 0% | CHF 2,500 | no effect on its own |
 | Order the roof prefabricated (TRUSSES) | 0 days | 0% | CHF 5,000 | no effect on its own |
 
@@ -53,7 +53,7 @@ The uncertain facts that move the promised date most. An answer to the first one
 | 2 | Lay dry floor panels instead of wet screed (DRYFLOOR) | 2028-08-11 | 71% | CHF 12,000 |
 | 3 | Get quotes while the permit office decides (TENDER) | 2028-06-26 | 96% | CHF 12,000 |
 
-Check: all 124 combinations within the budget were tried. The cheapest one that holds the date is WINDOWS, TENDER, NEIGHBOUR, TRUSSES: 2028-07-20, 86%, CHF 8,500.
+Check: all 124 combinations within the budget were tried. The cheapest one that holds the date is WINDOWS, TENDER, NEIGHBOUR, TRUSSES: 2028-07-21, 85%, CHF 8,500.
 
 2,000 simulated runs. Each role is one team that does one step at a time. The result is as good as the estimates, ranges and chances in the .sim file.
 ```
@@ -102,7 +102,7 @@ The uncertain facts that move the promised date most. An answer to the first one
 | Lay dry floor panels instead of wet screed (DRYFLOOR) | 42 days | 71% | CHF 9,000 |  |
 | Get quotes while the permit office decides (TENDER) | 34 days | 62% | nothing extra |  |
 | Add three masons for the walls (MASONS) | 24 days | 52% | CHF 16,000 |  |
-| Show the neighbours the drawings before applying (NEIGHBOUR) | 14 days | 23% | CHF 500 |  |
+| Show the neighbours the drawings before applying (NEIGHBOUR) | 13 days | 21% | CHF 500 |  |
 | Order the roof prefabricated (TRUSSES) | 10 days | 32% | CHF 5,000 |  |
 | Pay for express delivery of the kitchen (KITCHEN) | 0 days | 19% | CHF 2,500 | no effect on its own |
 
@@ -113,7 +113,7 @@ The uncertain facts that move the promised date most. An answer to the first one
 | 1 | Lay dry floor panels instead of wet screed (DRYFLOOR) | 2028-08-11 | 71% | CHF 12,000 |
 | 2 | Get quotes while the permit office decides (TENDER) | 2028-06-26 | 96% | CHF 12,000 |
 
-Check: all 60 combinations within the budget were tried. The cheapest one that holds the date is WINDOWS, TENDER, NEIGHBOUR, TRUSSES: 2028-07-20, 86%, CHF 8,500.
+Check: all 60 combinations within the budget were tried. The cheapest one that holds the date is WINDOWS, TENDER, NEIGHBOUR, TRUSSES: 2028-07-21, 85%, CHF 8,500.
 
 2,000 simulated runs. Each role is one team that does one step at a time. The result is as good as the estimates, ranges and chances in the .sim file.
 ```
@@ -161,7 +161,7 @@ The uncertain facts that move the promised date most. An answer to the first one
 | --- | --- | --- | --- | --- |
 | Lay dry floor panels instead of wet screed (DRYFLOOR) | 42 days | 96% | CHF 9,000 |  |
 | Add three masons for the walls (MASONS) | 24 days | 86% | CHF 16,000 |  |
-| Show the neighbours the drawings before applying (NEIGHBOUR) | 14 days | 77% | CHF 500 |  |
+| Show the neighbours the drawings before applying (NEIGHBOUR) | 13 days | 76% | CHF 500 |  |
 | Order the roof prefabricated (TRUSSES) | 10 days | 74% | CHF 5,000 |  |
 | Pay for express delivery of the kitchen (KITCHEN) | 0 days | 62% | CHF 2,500 | no effect on its own |
 
@@ -171,7 +171,7 @@ The uncertain facts that move the promised date most. An answer to the first one
 | --- | --- | --- | --- | --- |
 | 1 | Lay dry floor panels instead of wet screed (DRYFLOOR) | 2028-06-26 | 96% | CHF 12,000 |
 
-Check: all 30 combinations within the budget were tried. The cheapest one that holds the date is WINDOWS, TENDER, NEIGHBOUR, TRUSSES: 2028-07-20, 86%, CHF 8,500.
+Check: all 30 combinations within the budget were tried. The cheapest one that holds the date is WINDOWS, TENDER, NEIGHBOUR, TRUSSES: 2028-07-21, 85%, CHF 8,500.
 
 2,000 simulated runs. Each role is one team that does one step at a time. The result is as good as the estimates, ranges and chances in the .sim file.
 ```
@@ -188,9 +188,9 @@ $ pbt simulate house/house.sim
 
 Why: The family lives in its own home before the school year starts
 
-**The date does not hold. Needed by 2028-07-31. The date you can promise with 80% confidence is 2028-08-03. The chance to make the needed date is 77%.**
+**The date does not hold. Needed by 2028-07-31. The date you can promise with 80% confidence is 2028-08-04. The chance to make the needed date is 76%.**
 
-Adding up the estimates alone gives 2028-05-08. The start is 2027-01-04.
+Adding up the estimates alone gives 2028-05-09. The start is 2027-01-04.
 
 Taken so far: Order the windows from the drawings, before the walls stand (WINDOWS); Get quotes while the permit office decides (TENDER); Show the neighbours the drawings before applying (NEIGHBOUR). Cost: CHF 3,500. Before these changes the promise was 2028-12-07.
 
@@ -209,9 +209,9 @@ Taken so far: Order the windows from the drawings, before the walls stand (WINDO
 
 The uncertain facts that move the promised date most. An answer to the first one is worth more than any other.
 
-1. Speed of the permit office: 2028-06-22 if it goes well, 2028-09-14 if it goes badly.
-2. Design changes: 2028-07-07 if it goes well, 2028-09-01 if it goes badly.
-3. A neighbour objects to the permit: 2028-07-26 if it goes well, 2028-09-20 if it goes badly.
+1. Speed of the permit office: 2028-06-23 if it goes well, 2028-09-15 if it goes badly.
+2. Design changes: 2028-07-10 if it goes well, 2028-09-04 if it goes badly.
+3. A neighbour objects to the permit: 2028-07-27 if it goes well, 2028-09-21 if it goes badly.
 
 ## Possible changes, biggest effect first
 
@@ -219,16 +219,16 @@ The uncertain facts that move the promised date most. An answer to the first one
 | --- | --- | --- | --- | --- |
 | Lay dry floor panels instead of wet screed (DRYFLOOR) | 42 days | 98% | CHF 9,000 |  |
 | Add three masons for the walls (MASONS) | 24 days | 94% | CHF 16,000 |  |
-| Order the roof prefabricated (TRUSSES) | 10 days | 86% | CHF 5,000 |  |
-| Pay for express delivery of the kitchen (KITCHEN) | 0 days | 77% | CHF 2,500 | no effect on its own |
+| Order the roof prefabricated (TRUSSES) | 10 days | 85% | CHF 5,000 |  |
+| Pay for express delivery of the kitchen (KITCHEN) | 0 days | 76% | CHF 2,500 | no effect on its own |
 
 ## One change per round
 
 | Round | Take | Promise | Chance to be on time | Total cost |
 | --- | --- | --- | --- | --- |
-| 1 | Lay dry floor panels instead of wet screed (DRYFLOOR) | 2028-06-06 | 98% | CHF 12,500 |
+| 1 | Lay dry floor panels instead of wet screed (DRYFLOOR) | 2028-06-07 | 98% | CHF 12,500 |
 
-Check: all 15 combinations within the budget were tried. The cheapest one that holds the date is WINDOWS, TENDER, NEIGHBOUR, TRUSSES: 2028-07-20, 86%, CHF 8,500.
+Check: all 15 combinations within the budget were tried. The cheapest one that holds the date is WINDOWS, TENDER, NEIGHBOUR, TRUSSES: 2028-07-21, 85%, CHF 8,500.
 
 2,000 simulated runs. Each role is one team that does one step at a time. The result is as good as the estimates, ranges and chances in the .sim file.
 ```
@@ -246,9 +246,9 @@ wrote house/improved.brief with WINDOWS, TENDER, NEIGHBOUR, TRUSSES
 
 Why: The family lives in its own home before the school year starts
 
-**The date holds. Needed by 2028-07-31. The date you can promise with 80% confidence is 2028-07-20. The chance to make the needed date is 86%.**
+**The date holds. Needed by 2028-07-31. The date you can promise with 80% confidence is 2028-07-21. The chance to make the needed date is 85%.**
 
-Adding up the estimates alone gives 2028-04-24. The start is 2027-01-04.
+Adding up the estimates alone gives 2028-04-25. The start is 2027-01-04.
 
 Taken so far: Order the windows from the drawings, before the walls stand (WINDOWS); Get quotes while the permit office decides (TENDER); Show the neighbours the drawings before applying (NEIGHBOUR); Order the roof prefabricated (TRUSSES). Cost: CHF 8,500. Before these changes the promise was 2028-12-07.
 
@@ -267,9 +267,9 @@ Taken so far: Order the windows from the drawings, before the walls stand (WINDO
 
 The uncertain facts that move the promised date most. An answer to the first one is worth more than any other.
 
-1. Speed of the permit office: 2028-06-08 if it goes well, 2028-08-31 if it goes badly.
-2. Design changes: 2028-06-23 if it goes well, 2028-08-18 if it goes badly.
-3. A neighbour objects to the permit: 2028-07-12 if it goes well, 2028-09-06 if it goes badly.
+1. Speed of the permit office: 2028-06-09 if it goes well, 2028-09-01 if it goes badly.
+2. Design changes: 2028-06-26 if it goes well, 2028-08-21 if it goes badly.
+3. A neighbour objects to the permit: 2028-07-13 if it goes well, 2028-09-07 if it goes badly.
 
 ## Possible changes, biggest effect first
 
@@ -277,7 +277,7 @@ The uncertain facts that move the promised date most. An answer to the first one
 | --- | --- | --- | --- | --- |
 | Lay dry floor panels instead of wet screed (DRYFLOOR) | 42 days | 99% | CHF 9,000 |  |
 | Add three masons for the walls (MASONS) | 24 days | 97% | CHF 16,000 |  |
-| Pay for express delivery of the kitchen (KITCHEN) | 0 days | 86% | CHF 2,500 | no effect on its own |
+| Pay for express delivery of the kitchen (KITCHEN) | 0 days | 85% | CHF 2,500 | no effect on its own |
 
 2,000 simulated runs. Each role is one team that does one step at a time. The result is as good as the estimates, ranges and chances in the .sim file.
 ```
@@ -289,7 +289,7 @@ $ pbt draft house/improved.brief --option MASONRY -o house/plan
 wrote house/plan/registry.pbt, house/plan/projects/HOUSE.pbt
 
 Lint:
-  - registry.pbt:7  W104 warning +HOUSE ?OWNER: demand exceeds supply in 3 month(s) (2027-04, 2028-03, 2028-07), short 64 h in total
+  - registry.pbt:7  W104 warning +HOUSE ?OWNER: demand exceeds supply in 4 month(s) (2027-04, 2027-06, 2028-03, 2028-07), short 72 h in total
   - registry.pbt:7  W104 warning +HOUSE ?ARCH: demand exceeds supply in 8 month(s) (2027-04..2027-06, 2027-08..2027-09, 2027-11..2027-12, 2028-07), short 472 h in total
   - registry.pbt:7  W104 warning +HOUSE ?MASON: demand exceeds supply in 7 month(s) (2027-10..2028-02, 2028-06..2028-07), short 3320 h in total
   - registry.pbt:7  W104 warning +HOUSE ?FINISH: demand exceeds supply in 3 month(s) (2028-03, 2028-06..2028-07), short 1008 h in total
@@ -307,7 +307,7 @@ Mandatory conditions:
   - COVERED: A bedroom for everyone. planned, not demonstrated yet (+HOUSE.live)
 
 Lint:
-  - registry.pbt:7  W104 warning +HOUSE ?OWNER: demand exceeds supply in 3 month(s) (2027-04, 2028-03, 2028-07), short 64 h in total
+  - registry.pbt:7  W104 warning +HOUSE ?OWNER: demand exceeds supply in 4 month(s) (2027-04, 2027-06, 2028-03, 2028-07), short 72 h in total
   - registry.pbt:7  W104 warning +HOUSE ?ARCH: demand exceeds supply in 8 month(s) (2027-04..2027-06, 2027-08..2027-09, 2027-11..2027-12, 2028-07), short 472 h in total
   - registry.pbt:7  W104 warning +HOUSE ?MASON: demand exceeds supply in 7 month(s) (2027-10..2028-02, 2028-06..2028-07), short 3320 h in total
   - registry.pbt:7  W104 warning +HOUSE ?FINISH: demand exceeds supply in 3 month(s) (2028-03, 2028-06..2028-07), short 1008 h in total

@@ -22,6 +22,8 @@ lever TENDER "Get quotes while the permit office decides" cost:0 assumed "Quotes
 lever DRYFLOOR "Lay dry floor panels instead of wet screed" cost:9000 assumed "Panels need no drying time"
 +MASONRY.screed "Lay dry floor panels" ~72h ?FINISH crew:3 after:.services
 lever NEIGHBOUR "Show the neighbours the drawings before applying" cost:500 assumed "One evening and a small change"
++MASONRY.neighbours "Show the neighbours the drawings and settle their concerns" ~8h ?OWNER after:.design
++MASONRY.permit   "Apply for the building permit" ~40h ?ARCH lead:80d after:.neighbours
 risk OBJECTION +MASONRY.permit 10% +40d "A neighbour objects to the permit" assumed "Most objections are settled early"
 lever MASONS "Add three masons for the walls" cost:16000 assumed "Scaffolding and a second foreman"
 +MASONRY.walls "Build walls and ceilings" ~2400h ?MASON crew:8 after:.base

@@ -45,6 +45,22 @@ test("one role does one step at a time, and waiting time leaves it free", () => 
   assert.equal(fmt(run("", both.replace(" lead:3d", "")).now.finish), "2027-03-05");
 });
 
+test("a team does not start a long step just before a more important one is ready", () => {
+  const text = `brief J "J"
+outcome "o"
+must ready by 2027-03-31 "Ready"
+role A
+role B
+option X "Way"
++X.end ~8h ?B checks:ready after:.key,.side
++X.key ~8h ?A lead:12d after:.talk
++X.talk ~8h ?B
++X.side ~64h ?A
+`;
+  // talk day 1, key day 2, twelve days of waiting, end day 15. Side fits into the waiting time.
+  assert.equal(fmt(run("", text).now.finish), "2027-03-19");
+});
+
 test("crew: shortens a step in the simulation and in the draft", () => {
   const { brief, diagnostics } = parseBrief(BRIEF);
   assert.deepEqual(diagnostics, []);
