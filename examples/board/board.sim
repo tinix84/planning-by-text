@@ -1,0 +1,38 @@
+# Synthetic. What could delay the USB board, and what could be changed.
+simulate board.brief option:USB start:2027-01-11 confidence:80%
+budget 6000 unit:EUR
+
+spread +USB.schematic 0.8..1.5 "Drawing the circuit" assumed "First board of this team"
+spread +USB.layout    0.8..1.5 "Layout" assumed "First board of this team"
+spread +USB.parts     0.7..1.8 "Delivery of the long-lead parts" assumed "No quote yet"
+spread +USB.proto     0.8..1.6 "Delivery of the prototype boards" assumed "No quote yet"
+spread +USB.firmware  0.8..1.8 "Bootloader and software" assumed "Usual for new software"
+spread +USB.booklab   0.5..2   "Waiting time of the laboratory" assumed "No laboratory asked yet"
+spread +USB.produce   0.8..1.5 "Production of the first batch" assumed "No quote yet"
+# Fixing means a new layout, new boards and a second test. One engineer's own count of 323 products: 45 to 50% needed major changes,
+# https://www.mail-archive.com/emc-pstc@listserv.ieee.org/msg71289.html. The two chances below add up to about half.
+risk EMISSION +USB.emclab 40% +45d "The board fails the emission test and must be changed" assumed "Split of the count above"
+risk IMMUNITY +USB.emclab 20% +30d "The board fails the static discharge test and must be changed" assumed "Split of the count above"
+risk LESSON   +USB.usertest 30% +15d "Beginners do not finish within the hour" assumed "Nobody has tried the lesson"
+
+lever PRESCAN "Measure emissions on the first prototype with a rented set, before the laboratory" cost:800 assumed "Two days of rent; fixes go into the board that is sent"
++USB.bringup "Test each circuit, measure the emissions and fix them" ~92h ?HW after:.proto
+risk EMISSION +USB.emclab 10% +45d "The board fails the emission test and must be changed" assumed "Most problems are found before"
+lever ESDGUN "Try static discharge on the prototype with a borrowed tester" cost:300 assumed "Borrowed from a school laboratory"
++USB.abuse "Short circuit, wrong polarity, overheating and static discharge tests" ~32h ?HW after:.bringup
+risk IMMUNITY +USB.emclab 5% +30d "The board fails the static discharge test and must be changed" assumed "Tried before"
+lever SLOT "Reserve the laboratory slot when the layout starts" cost:500 assumed "Fee to move the slot"
++USB.slot "Reserve the laboratory slot" ~4h ?LEAD lead:20d after:.schematic
++USB.emclab "EMC test in the laboratory" ~24h ?LAB lead:5d after:.booklab,.slot
++USB.booklab "Prepare the test plan and send the boards" ~8h ?LEAD lead:3d after:.integrate,.abuse
+lever PARTS "Order the parts with long delivery before the circuit is final" cost:600 assumed "Some parts may not be used"
++USB.parts "Order the parts with long delivery" ~8h ?HW lead:30d after:.power
+lever BATCH "Order bare boards and parts for the first batch right after the laboratory test" cost:3000 assumed "Lost if the file shows a problem"
++USB.batch "Order bare boards and parts for the first batch" ~8h ?HW lead:20d after:.emclab
++USB.produce "Assemble the first batch" ~16h ?HW lead:10d checks:afford after:.declare,.batch
+lever TRYOUT "Let beginners try the lesson on a bought board first" cost:200 assumed "Three boards"
++USB.tryout "Three beginners try the lesson on a bought board" ~16h ?LEAD after:.guide
++USB.usertest "Ten beginners do the first lesson" ~24h ?LEAD checks:lesson after:.integrate,.guide,.tryout
+risk LESSON +USB.usertest 10% +15d "Beginners do not finish within the hour" assumed "Tried before"
+lever EXPRESS "Pay for fast prototype boards" cost:700 assumed "Supplier's surcharge"
++USB.proto "Order the prototype boards, express" ~8h ?HW lead:6d after:.review,.parts

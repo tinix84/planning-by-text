@@ -35,6 +35,8 @@ Work in one `.brief` file. `examples/coffee/kiosk.brief` shows every kind of lin
    - `?` with a text saying how to find out, when there is no basis.
 5. Never invent a source.
 
+When the outcome is a product that must meet rules or needs proof of testing, also write a `.trace` file and run `pbt trace`. Follow "Walk backward" in `.claude/skills/plan-backward/SKILL.md`.
+
 ## 3. Compare and decide
 
 1. Run `node src/cli.ts compare <file>`. Fix every error and explain or fix every warning.

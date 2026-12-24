@@ -80,6 +80,22 @@ _Avoid_: option (that is a whole route), suggestion
 The date by which the outcome is reached in an agreed share of simulated runs, normally 80%.
 _Avoid_: estimate, deadline
 
+**Need**:
+Something a law or a user demands of the product, with its source. It is the start of a trace.
+_Avoid_: mandatory condition (that chooses between options)
+
+**Requirement**:
+A statement about the product that a test can pass or fail. It comes from a need or from another requirement.
+_Avoid_: need, demand (that is hours of work)
+
+**Trace**:
+The links from each need to its requirements, and from each requirement to the steps that design it and test it.
+_Avoid_: matrix
+
+**Release step**:
+The step that may only happen when every test in the trace is done, such as signing a declaration.
+_Avoid_: outcome
+
 **Proposal**:
 An edited copy of a plan that changes nothing until the planner accepts it.
 _Avoid_: draft (that is a new plan from a brief)

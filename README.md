@@ -212,7 +212,27 @@ node src/cli.ts simulate examples/house/house.sim --take WINDOWS,TENDER --brief 
 
 The answer shows the date you can promise, the steps that decide it, the facts worth asking about first, and the changes ranked by effect. Step, `spread` and `risk` lines below a `lever` belong to that lever. Above the first lever, a step line replaces the brief's line for the simulation only, for example to assume an unknown lead time. A spread is a pair of factors on the work and the waiting time. Its draws peak at the estimate. A risk adds working days after its step. Two levers that change the same thing cannot be combined.
 
-Each role counts as one team that does one step at a time. With up to ten open levers, every combination within the budget is tried, so you can see whether taking the largest effect first costs more than needed ([ADR 0020](docs/adr/0020-improve-routes-by-simulation-and-ranked-levers.md)). [The recorded rounds](docs/runs/planning-rounds.md) show a house and a coffee kiosk.
+Each role counts as one team that does one step at a time. With up to ten open levers, every combination within the budget is tried, so you can see whether taking the largest effect first costs more than needed ([ADR 0020](docs/adr/0020-improve-routes-by-simulation-and-ranked-levers.md)). [The recorded rounds](docs/runs/planning-rounds.md) show a house, a coffee kiosk and an electronic board.
+
+### Is every need designed and tested?
+
+A `.trace` file is a V-model on top of a route. It leads from each need to requirements, and from each requirement to the steps that design it and test it:
+
+```
+trace board.brief option:USB release:.declare
+need    DISTURB "Does not disturb radios" source "EMC Directive 2014/30/EU, Annex I(1)(a)"
+exclude LVD "Starts at 75 V DC; the board stays below 24 V" source "European Commission"    # checked, does not apply
+req     EMIT   "Emissions stay below class B of EN 55032" from:DISTURB verify:.emclab
+req     GROUND "An unbroken ground lies under every fast signal" from:EMIT design:.layout verify:.review
+result  GROUND pass 2027-03-19 source "Review minutes"
+```
+
+```sh
+node src/cli.ts trace examples/board/board.trace                          # exit 1 when there is a gap
+node src/cli.ts trace examples/board/board.trace --brief improved.brief   # is it still complete after a change?
+```
+
+A requirement can come from a need or from another requirement. The answer names every gap: a need without a requirement, a requirement without a design step or a test, a test that can run before the design is finished, and a release that does not wait for a test. It also lists which tests to repeat when a step changes. Only a `result` shows that a requirement is met. The tool checks links; it cannot tell whether a rule is missing ([ADR 0021](docs/adr/0021-trace-needs-to-tests-in-a-trace-file.md)).
 
 Past work lives in a folder of `.past` files plus the imported `actuals.csv`:
 

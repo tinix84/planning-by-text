@@ -1,4 +1,4 @@
-// Planning assistant commands: compare | simulate | draft | review | diff | estimate | history | slots | replay | pilot
+// Planning assistant commands: compare | simulate | trace | draft | review | diff | estimate | history | slots | replay | pilot
 // Commands reach files and output only through Io, so the MCP server can run them inside its workspace.
 import { compareBrief, parseBrief, type Brief } from "./brief.ts";
 import { comparisonBlocks, toHtml, toMarkdown } from "./brief-view.ts";
@@ -11,11 +11,13 @@ import { estimateBrief, kickoffEvidence, mergeEntries, parseHistory, positive, r
 import type { Diag } from "./parse.ts";
 import { applySteps, parseSim, simulate, simulationBlocks } from "./simulate.ts";
 import { checkSlots, parseSlots } from "./slots.ts";
+import { checkTrace, parseTrace, traceBlocks } from "./trace.ts";
 
 export const ASSISTANT_USAGE = `planning assistant:
   pbt compare  <file.brief> [--set name=number ...] [-o a.html]   compare the options in a brief
   pbt estimate <file.brief> [--history dir]                       ground route efforts in past work
   pbt simulate <file.sim> [--take ID ...] [-o s.html] [--brief new.brief]  chance to be on time, and what helps most
+  pbt trace    <file.trace> [--brief other.brief] [-o t.html]     V-model: need, requirement, design step, test; exit 1 on gaps
   pbt draft    <file.brief> --option ID -o dir [--start YYYY-MM-DD]  write a draft plan; with a start day, show when to start each step
   pbt review   <dir> --brief file.brief [--history dir]           trace tasks and mandatory conditions
   pbt diff     <dir> <proposed-dir> [--accept]                    show, or accept, a proposed revision
@@ -117,6 +119,18 @@ const COMMANDS: Record<string, Command> = {
     }
     if (out) { io.write(out, toHtml(blocks, result!.brief.title)); io.print(`wrote ${out}`); } else io.print(toMarkdown(blocks));
     return 0;
+  },
+
+  trace(argv, io) {
+    const { pos: [file], opt } = parseArgs(argv, 1, { "--brief": "value", "-o": "value" });
+    const { trace, diagnostics } = parseTrace(io.read(file), file);
+    check(diagnostics);
+    const { brief } = readBrief(io, opt.get("--brief")?.[0] ?? join(...file.split(/[\\/]/).slice(0, -1), trace.brief));
+    const { result, diagnostics: faults } = checkTrace(brief, trace);
+    check(faults);
+    const blocks = traceBlocks(result!), out = opt.get("-o")?.[0];
+    if (out) { io.write(out, toHtml(blocks, brief.title)); io.print(`wrote ${out}`); } else io.print(toMarkdown(blocks));
+    return result!.gaps.length ? 1 : 0;
   },
 
   draft(argv, io) {

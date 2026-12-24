@@ -1,0 +1,95 @@
+# Synthetic example. Prices, efforts and durations are invented to show the method, except where a line names a link.
+# The rules were read on 24 December 2026. This is a planning example, not legal advice: confirm them for a real product.
+# The brief it came from: "Plan a board like an Arduino, as a V-model with traceability. Start with what CE marking needs."
+brief BOARD "Learning board"
+outcome "A beginner in the EU makes a first program react to the real world within an hour, safely"
+
+measure price "Price in the shop" unit:EUR
+measure proof "External cost to show conformity" unit:EUR
+
+must school by 2027-08-31 "In the shops before the school year" source "Invented for the example"
+must afford price <= 25 "A school can afford one per pupil" source "Invented for the example"
+must ce "Every rule that applies is met and shown before the first sale" source "Request"
+must lesson "Nine of ten beginners finish the first lesson within an hour" source "Invented for the example"
+prefer simple min proof "Least effort to show conformity"
+
+question waste "Who registers the board for electronic waste in each country? This is not part of CE marking and is not planned here."
+
+role LEAD "Product and compliance lead"
+role HW   "Hardware engineer"
+role FW   "Software engineer"
+role LAB  "External test laboratory"
+
+# The planner chose this option on 24 December 2026.
+option USB "USB board, no radio, at most 24 V DC"
+value USB price 19 source "Synthetic calculation"
+value USB proof 6000 assumed "One EMC campaign, no notified body"
+# Read upward from the first action, downward from the outcome. Left side of the V: rules to layout. Right side: review to user test.
++USB.sell      "Ship the first boards to the shops" ~8h ?LEAD checks:school after:.produce
++USB.produce   "Produce the first batch" ~16h ?HW lead:30d checks:afford after:.declare
++USB.declare   "Sign the EU declaration of conformity" ~4h ?LEAD checks:ce after:.file
++USB.file      "Complete the technical file" ~40h ?LEAD after:.emclab,.cyber,.rohs,.usertest
++USB.usertest  "Ten beginners do the first lesson" ~24h ?LEAD checks:lesson after:.integrate,.guide
++USB.emclab    "EMC test in the laboratory" ~24h ?LAB lead:5d after:.booklab
++USB.booklab   "Book the laboratory and send the boards" ~8h ?LEAD lead:20d after:.integrate,.abuse
++USB.cyber     "Test the update path and check the software for known weaknesses" ~32h ?FW after:.integrate,.support
++USB.abuse     "Short circuit, wrong polarity and overheating tests" ~24h ?HW after:.bringup
++USB.integrate "Run the first program on the real board" ~60h ?FW after:.bringup,.firmware
++USB.bringup   "Test each circuit: power, USB, clock, sensor" ~60h ?HW after:.proto
++USB.proto     "Order the prototype boards" ~8h ?HW lead:15d after:.review,.parts
++USB.review    "Review the layout against the EMC and safety rules" ~16h ?LEAD after:.layout
++USB.layout    "Lay out the board" ~80h ?HW after:.schematic
++USB.rohs      "Collect the material declarations of all parts" ~16h ?LEAD lead:10d after:.schematic
++USB.parts     "Order the parts with long delivery" ~8h ?HW lead:30d after:.schematic
++USB.schematic "Draw the circuit" ~80h ?HW after:.power
++USB.guide     "Write the first lesson and the safety notes" ~40h ?LEAD after:.reqs
++USB.support   "Set up the security contact, the updates and the software parts list" ~24h ?FW after:.reqs
++USB.firmware  "Write the bootloader and the board software" ~160h ?FW after:.power
++USB.power     "Fix the power limits, the main parts and the block diagram" ~40h ?HW after:.reqs
++USB.reqs      "Write the requirements, each with its test" ~40h ?LEAD after:.risks
++USB.risks     "Assess the safety and security risks" ~24h ?LEAD after:.rules
++USB.rules     "List the rules that apply, and why the others do not" ~24h ?LEAD after:.why
++USB.why       "Agree what a beginner must be able to do" ~16h ?LEAD
+
+option RELAY "The same board with a 230 V relay"
+value RELAY price 24 source "Synthetic calculation"
+value RELAY proof 14000 assumed "EMC campaign plus electrical safety tests in a laboratory"
++RELAY.sell      "Ship the first boards to the shops" ~8h ?LEAD checks:school after:.produce
++RELAY.produce   "Produce the first batch" ~16h ?HW lead:30d checks:afford after:.declare
++RELAY.declare   "Complete the technical file and sign the declaration, now with the LVD" ~60h ?LEAD checks:ce after:.emclab,.lvdlab,.usertest
++RELAY.usertest  "Ten beginners do the first lesson" ~24h ?LEAD checks:lesson after:.integrate
++RELAY.emclab    "EMC test in the laboratory" ~24h ?LAB lead:5d after:.booklab
++RELAY.lvdlab    "Electrical safety test: insulation, spacing, fault, heat" ~40h ?LAB lead:10d after:.booklab
++RELAY.booklab   "Book the laboratory and send the boards" ~8h ?LEAD lead:20d after:.integrate
++RELAY.integrate "Test the circuits and run the first program" ~120h ?FW after:.proto,.firmware
++RELAY.proto     "Order the prototype boards and housings" ~16h ?HW lead:25d after:.layout,.housing
++RELAY.housing   "Design a closed housing, so that nobody can touch 230 V" ~80h ?HW after:.power
++RELAY.layout    "Draw the circuit and lay out the board with safe distances" ~200h ?HW after:.power
++RELAY.firmware  "Write the bootloader and the board software" ~160h ?FW after:.power
++RELAY.power     "Separate the 230 V side from the USB side" ~60h ?HW after:.reqs
++RELAY.reqs      "Agree the need, the rules, the risks and the requirements" ~120h ?LEAD
+
+option WIFI "The same board with a Wi-Fi module"
+value WIFI price 23 source "Synthetic calculation"
+value WIFI proof 11000 assumed "Tested module, but radio, EMC and security are shown for the whole board"
++WIFI.sell      "Ship the first boards to the shops" ~8h ?LEAD checks:school after:.produce
++WIFI.produce   "Produce the first batch" ~16h ?HW lead:30d checks:afford after:.declare
++WIFI.declare   "Complete the technical file and sign the declaration, now under the RED" ~60h ?LEAD checks:ce after:.radiolab,.cyber,.usertest
++WIFI.usertest  "Ten beginners do the first lesson" ~24h ?LEAD checks:lesson after:.integrate
++WIFI.radiolab  "Radio, EMC and safety test in the laboratory" ~48h ?LAB lead:10d after:.booklab
++WIFI.cyber     "Security test of the connected board" ~80h ?FW after:.integrate
++WIFI.booklab   "Book the laboratory and send the boards" ~8h ?LEAD lead:20d after:.integrate
++WIFI.integrate "Test the circuits and run the first program" ~140h ?FW after:.proto,.firmware
++WIFI.proto     "Order the prototype boards" ~8h ?HW lead:15d after:.layout
++WIFI.layout    "Draw the circuit and lay out the board around the module" ~180h ?HW after:.module
++WIFI.firmware  "Write the bootloader, the board software and secure updates" ~280h ?FW after:.module
++WIFI.module    "Choose a radio module that comes with its test reports" ~40h ?HW after:.reqs
++WIFI.reqs      "Agree the need, the rules, the risks and the requirements" ~120h ?LEAD
+
+option BUY "Bundle a finished board that is already CE marked with a sensor"
+value BUY price 34 source "Synthetic listing"
+value BUY proof 1500 assumed "Check of the supplier's declaration"
++BUY.sell     "Ship the first bundles to the shops" ~8h ?LEAD checks:school,afford after:.usertest,.papers
++BUY.usertest "Ten beginners do the first lesson" ~24h ?LEAD checks:lesson after:.bundle
++BUY.papers   "Check the declarations of the board and the sensor" ~24h ?LEAD checks:ce after:.bundle
++BUY.bundle   "Choose the board and the sensor and write the lesson" ~60h ?LEAD lead:10d
