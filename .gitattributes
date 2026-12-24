@@ -1,0 +1,2 @@
+# Check text files out with LF on every platform. The tests compare exact line breaks.
+* text=auto eol=lf

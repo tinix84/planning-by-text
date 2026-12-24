@@ -280,6 +280,7 @@ Then ask, for example: "Who is overbooked in March? Propose a way to fix it."
 - `CONTEXT.md`: vocabulary
 - `examples/`: invented plans to try
 - `docs/adr/`: design decisions and their reasons
-- `.scratch/pbt-design/map.md`: design map, decisions and open questions
-- `.scratch/pbt-v1/`: v1 spec and tickets
+- [Issue 14](https://github.com/tinix84/planning-by-text/issues/14): design map, decisions and open questions
+- [Issue 15](https://github.com/tinix84/planning-by-text/issues/15): v1 spec
+- [Issue 16](https://github.com/tinix84/planning-by-text/issues/16): planning assistant requirements
 - `icm/`: staged workspace for running a planning job with an agent
