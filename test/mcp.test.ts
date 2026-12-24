@@ -82,8 +82,11 @@ test("a brief and past work can be edited and used inside a proposal", async () 
     { file: brief, old_text: 'value BATCH decaf_15  ?    "Count the decaf orders in the same trial"', new_text: 'value BATCH decaf_15 4 source "trial"' }] }));
   assert.match(await call("pbt_compare", { brief, proposal: id }), /Recommended: Batch brewer/);
   assert.doesNotMatch(await call("pbt_compare", { brief }), /Recommended/);
-  assert.match(await call("pbt_import_hours", { folder: "coffee/history", csv: "coffee/imports/site-a.csv" }), /2 entries added/);
+  assert.match(await call("pbt_import_hours", { folder: "coffee/history", file: "coffee/imports/site-a.csv" }), /2 entries added/);
   assert.match(await call("pbt_estimate", { brief, history: "coffee/history" }), /Between 4 h and 6 h/);
+  assert.match(await call("pbt_list", {}), /Spreadsheets, for pbt_import_hours: coffee\/imports\/hours\.xlsx/);
+  assert.match(await call("pbt_import_hours", { folder: "from-excel", file: "coffee/imports/hours.xlsx" }), /2 entries added/);
+  await call("pbt_import_hours", { folder: "from-excel", file: "../hours.xlsx" }, true);
   assert.match(await call("pbt_slots", { file: "coffee/trial.slots" }), /conflict/);
   const page = (await call("pbt_report", { plan: "basic" })).replace("Wrote ", "");
   assert.match(readFileSync(page, "utf8"), /<!doctype html>/i);

@@ -4,13 +4,15 @@ import { readTexts, type Brief } from "./brief.ts";
 import { fmt, parsePoint } from "./dates.ts";
 import { parseEffort, PATH, tokenize, type Diag, type Loc } from "./parse.ts";
 
-export type Entry = { entry: string; task: string; date: string; hours: number };
+export type Entry = { entry: string; task: string; date: string; hours: number; person?: string };
 export type Job = { path: string; title: string; kind?: string; planned?: number; started?: number; finished?: number; facts: Record<string, string>; at: Loc };
 export type Lesson = { task: string; hours: number; when?: { fact: string; value: string }; text: string; source: string; at: Loc };
 export type Result = { task: string; name: string; value: number; day: number; source: string; at: Loc };
 export type History = { jobs: Map<string, Job>; lessons: Lesson[]; results: Result[]; actuals: Map<string, number>; diagnostics: Diag[] };
 
 const COLUMNS = "entry,task,date,hours";
+export const PERSON_COLUMNS = `${COLUMNS},person`;
+export const SHEET = "sheet:"; // starts the entry IDs made for a spreadsheet, which has none of its own
 
 /** Plain comma-separated rows with a fixed header; no quoting, so a stray comma is an error instead of a shifted column. */
 export function readCsv(text: string, header: string, file: string): string[][] {
@@ -29,16 +31,20 @@ export function positive(text: string, what: string): number {
 }
 
 export function readEntries(text: string, file: string): Entry[] {
-  return readCsv(text, COLUMNS, file).map(([entry, task, date, hours]) => {
+  const named = /^\uFEFF?[^\r\n]*,\s*person\s*(\r?\n|$)/.test(text);
+  return readCsv(text, named ? PERSON_COLUMNS : COLUMNS, file).map(([entry, task, date, hours, person]) => {
     if (!PATH.test(task)) throw new Error(`${file}: bad task path ${task}`);
     if (!/^\d{4}-\d\d-\d\d$/.test(date)) throw new Error(`${file}: bad date ${date}`);
     parsePoint(date);
-    return { entry, task, date, hours: positive(hours, `${file}: hours of ${entry}`) };
+    return { entry, task, date, hours: positive(hours, `${file}: hours of ${entry}`), ...(person && person !== "-" ? { person } : {}) };
   });
 }
 
-/** The entry id makes a repeated import harmless. The system of record wins when an entry was corrected there. */
-export function mergeEntries(stored: Entry[], incoming: Entry[]): { entries: Entry[]; added: number; corrected: string[]; repeated: number } {
+/**
+ * The entry id makes a repeated import harmless. The system of record wins when an entry was corrected there.
+ * Spreadsheet rows have no id, so between a person's first and last date in the sheet, the sheet replaces their earlier rows.
+ */
+export function mergeEntries(stored: Entry[], incoming: Entry[]): { entries: Entry[]; added: number; corrected: string[]; repeated: number; removed: number } {
   const all = new Map(stored.map((e) => [e.entry, e])), corrected: string[] = [], fresh = new Set<string>();
   let added = 0, repeated = 0;
   for (const e of incoming) {
@@ -46,13 +52,26 @@ export function mergeEntries(stored: Entry[], incoming: Entry[]): { entries: Ent
     fresh.add(e.entry);
     const old = all.get(e.entry);
     if (!old) added++;
-    else if (old.task === e.task && old.date === e.date && old.hours === e.hours) repeated++;
+    else if (old.task === e.task && old.date === e.date && old.hours === e.hours && (!e.person || old.person === e.person)) repeated++;
     else corrected.push(e.entry);
-    all.set(e.entry, e);
+    all.set(e.entry, e.person ? e : { ...e, ...(old?.person ? { person: old.person } : {}) });
   }
-  return { entries: [...all.values()].sort((a, b) => a.date.localeCompare(b.date) || a.entry.localeCompare(b.entry)), added, corrected, repeated };
+  const spans = new Map<string, [string, string]>();
+  for (const e of incoming) if (e.entry.startsWith(SHEET) && e.person) {
+    const [from, to] = spans.get(e.person) ?? [e.date, e.date];
+    spans.set(e.person, [e.date < from ? e.date : from, e.date > to ? e.date : to]);
+  }
+  let removed = 0;
+  for (const e of stored) {
+    const span = e.person && e.entry.startsWith(SHEET) ? spans.get(e.person) : undefined;
+    if (span && !fresh.has(e.entry) && span[0] <= e.date && e.date <= span[1]) { all.delete(e.entry); removed++; }
+  }
+  return { entries: [...all.values()].sort((a, b) => a.date.localeCompare(b.date) || a.entry.localeCompare(b.entry)), added, corrected, repeated, removed };
 }
-export const writeEntries = (entries: Entry[]): string => [COLUMNS, ...entries.map((e) => [e.entry, e.task, e.date, e.hours].join(","))].join("\n") + "\n";
+export function writeEntries(entries: Entry[]): string {
+  const named = entries.some((e) => e.person);
+  return [named ? PERSON_COLUMNS : COLUMNS, ...entries.map((e) => [e.entry, e.task, e.date, e.hours, ...(named ? [e.person ?? "-"] : [])].join(","))].join("\n") + "\n";
+}
 
 export function parseHistory(files: { path: string; text: string }[], entries: Entry[] = []): History {
   const h: History = { jobs: new Map(), lessons: [], results: [], actuals: new Map(), diagnostics: [] };

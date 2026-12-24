@@ -12,6 +12,7 @@ import { parseSlots } from "./slots.ts";
 export const PRIVATE_DIR = ".pbt"; // proposals and generated reports; plan readers skip dot folders
 const EDITABLE = /\.(pbt|brief|past|slots)$/;
 const READABLE = /\.(pbt|brief|past|slots|csv|md)$/;
+export const SHEETS = /\.xlsx$/i; // only for importing hours
 const MAX_BYTES = 2_000_000;
 
 export type Edit = { file: string; old_text: string; new_text: string };
@@ -48,13 +49,13 @@ export class Workspace {
     return rel;
   }
 
-  files(dir = ""): string[] {
+  files(dir = "", kind = READABLE): string[] {
     const start = this.name(dir);
     if (!existsSync(this.at(start)) || !statSync(this.at(start)).isDirectory()) throw new Error(`no folder ${dir}; pbt_list shows what is there`);
     const walk = (d: string): string[] => readdirSync(this.at(d), { withFileTypes: true }).flatMap((e) => {
       const p = d ? `${d}/${e.name}` : e.name;
       if (e.name.startsWith(".") || e.name === "node_modules") return [];
-      return e.isDirectory() ? walk(p) : e.isFile() && READABLE.test(e.name) ? [p] : [];
+      return e.isDirectory() ? walk(p) : e.isFile() && kind.test(e.name) && !e.name.startsWith("~$") ? [p] : [];
     });
     return walk(start).sort();
   }
@@ -73,6 +74,13 @@ export class Workspace {
     if (!existsSync(full) || !statSync(full).isFile()) throw new Error(`no file ${path}; pbt_list shows what is there`);
     if (statSync(full).size > MAX_BYTES) throw new Error(`${path} is too large`);
     return readFileSync(full, "utf8");
+  }
+
+  readSheet(path: string): Uint8Array {
+    const name = this.name(path), full = this.at(name);
+    if (!SHEETS.test(name) || !existsSync(full) || !statSync(full).isFile()) throw new Error(`no spreadsheet ${path}; pbt_list shows what is there`);
+    if (statSync(full).size > MAX_BYTES) throw new Error(`${path} is too large`);
+    return readFileSync(full);
   }
 
   /** Plan files under a folder, as they are or as a proposal would leave them. Paths are relative to the plan, as in the CLI. */

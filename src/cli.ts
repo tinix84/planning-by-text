@@ -8,6 +8,7 @@ import { compile, type SourceFile } from "./compile.ts";
 import { dayNum, fmt } from "./dates.ts";
 import { level, levelText } from "./level.ts";
 import { renderReport } from "./report.ts";
+import { isSheet, withSheet } from "./timesheet.ts";
 import { profileRows } from "./views.ts";
 
 export function readPlan(dir: string): SourceFile[] {
@@ -46,7 +47,14 @@ const DISK: Io = {
 async function main(argv: string[]): Promise<number> {
   const [cmd, dir, ...rest] = argv;
   if (!cmd || !dir || cmd === "-h" || cmd === "--help") { console.log(USAGE); return cmd ? 0 : 2; }
-  if (isAssistantCommand(cmd)) return runAssistant(cmd, argv.slice(1), DISK);
+  if (isAssistantCommand(cmd)) {
+    const sheet = cmd === "history" ? argv[argv.indexOf("--import", 1) + 1] : undefined;
+    if (argv.includes("--import") && isSheet(sheet)) {
+      try { return runAssistant(cmd, argv.slice(1), await withSheet(DISK, sheet, readFileSync(sheet))); }
+      catch (e) { console.error((e as Error).message); return 2; }
+    }
+    return runAssistant(cmd, argv.slice(1), DISK);
+  }
   if (cmd === "mcp") { const { serve } = await import("./mcp.ts"); return serve(dir); }
   const flag = (n: string) => { const i = rest.indexOf(n); return i >= 0 ? rest[i + 1] : undefined; };
   const asOfS = flag("--as-of");

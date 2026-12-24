@@ -173,7 +173,7 @@ node src/cli.ts draft    kiosk.brief --option BATCH -o plan       # schedule bac
 node src/cli.ts review   plan --brief kiosk.brief --history history
 node src/cli.ts diff     plan proposed                            # nothing is saved without --accept
 node src/cli.ts slots    trial.slots                              # clock times for one event
-node src/cli.ts history  history --import timesheet.csv           # repeated imports change nothing
+node src/cli.ts history  history --import hours.xlsx              # repeated imports change nothing
 ```
 
 [The recorded walkthrough](docs/runs/coffee-walkthrough.md) shows each command with its output.
@@ -195,7 +195,15 @@ lesson SITE_A.setup 2h outlet:no "Fit an outlet" source "Technician's note"
 result KIOSK.trial cups_15 20 2027-08-31 source "Trial sheet"
 ```
 
-The timesheet CSV has the columns `entry,task,date,hours`. The entry ID makes a repeated import harmless. Which system supplies it is still open ([#26](https://github.com/tinix84/planning-by-text/issues/26)).
+Log hours in a simple Excel file, such as [`examples/coffee/imports/hours.xlsx`](examples/coffee/imports/hours.xlsx). The first row of the first sheet names the columns; their order is free and other columns are ignored:
+
+| Date | Person | Work item | Hours |
+| --- | --- | --- | --- |
+| 2027-03-01 | tom | SITE_A.setup | 4 |
+
+Rows for the same person, day and work item add up. If one row is wrong, nothing is imported and the message names the row. A repeated import changes nothing. For each person, the file replaces the hours imported from Excel earlier, between that person's first and last date in the file, so keep adding to one file and import it again. Use one source per job: the same hours from an Excel file and from a CSV count twice. Keep real hours in `data/`, which is git-ignored.
+
+A timesheet CSV works too, with the columns `entry,task,date,hours` and optionally `person` at the end. Its entry IDs make a repeated import harmless. A mapping file for other systems is not built ([ADR 0018](docs/adr/0018-actual-hours-use-a-neutral-csv.md)).
 
 A `.slots` file holds clock times: `person @op role:OPS`, `resource BREWER`, `hours @op 2027-08-31 09:00-12:00`, `booked @op 2027-08-31 10:00-11:00 status:confirmed "Stock count"`, `need trial 2027-08-31 09:00-11:00 role:OPS BREWER`.
 
