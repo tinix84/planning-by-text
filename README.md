@@ -127,6 +127,115 @@ The importer keeps legacy mistakes (typos, impossible dates, unknown projects) s
 
 New spreadsheet imports include one declaration per referenced role. This does not rewrite existing imported files.
 
+## From a brief to compared alternatives
+
+Before a plan exists, describe the outcome and the options in a `.brief` file. Ask your assistant (Claude Code, Codex) to follow `docs/agents/planning-assistant.md`, or write the file yourself. The tool makes no model calls. It checks the file, does the arithmetic and gives each option a verdict.
+
+```
+brief KIOSK "September coffee kiosk"
+outcome "One operator serves fresh coffee through the morning rush"
+measure price "Equipment price" unit:CHF
+measure cups  "Cups served in 15 minutes" unit:cups
+measure cup_cost "Supplies per cup" unit:CHF
+measure total "Total cost" unit:CHF = price + cup_cost * cups_day * days
+must cap  price <= 1000 "Equipment within the cap" source "Brief"
+must rush cups  >= ?    "Serve the morning rush"          # open target: becomes a question
+prefer cheap min total "Low total cost" !1
+forecast cups_day 80
+assume days 100
+role OPS
+option BATCH "Batch brewer"
+value BATCH price 950 source "Quote of 3 May"
+value BATCH cup_cost 0.25 assumed "Supermarket price"
+value BATCH cups ? "Time a trial"
++BATCH.open  "Open"  ~0h ?OPS after:.trial                # steps are ordinary plan lines
++BATCH.trial "Trial" ~0.25h ?OPS
+```
+
+```sh
+node src/cli.ts compare examples/coffee/kiosk.brief
+node src/cli.ts compare examples/coffee/kiosk.brief --set cap=1200      # what-if; the file is unchanged
+node src/cli.ts compare examples/coffee/kiosk.brief -o alternatives.html
+```
+
+An option is infeasible when a sourced figure misses a mandatory condition. It is missing evidence when a figure or target is unknown or only assumed. A `must` without a measure is listed as not compared. Preferences rank the feasible options, `!1` first. Preferences of equal rank that disagree produce a shortlist and a question. `staff_h` is a built-in measure: the total effort of a route's steps. Formulas accept `+ - * /` and parentheses. Yes/no conditions use `unit:yes/no` with `= yes`.
+
+### From the selected option to the next project
+
+```sh
+node src/cli.ts estimate kiosk.brief --history history            # ground efforts in past work
+node src/cli.ts draft    kiosk.brief --option BATCH -o plan       # schedule backward from the final date
+node src/cli.ts review   plan --brief kiosk.brief --history history
+node src/cli.ts diff     plan proposed                            # nothing is saved without --accept
+node src/cli.ts slots    trial.slots                              # clock times for one event
+node src/cli.ts history  history --import timesheet.csv           # repeated imports change nothing
+```
+
+[The recorded walkthrough](docs/runs/coffee-walkthrough.md) shows each command with its output.
+
+| In a brief | Meaning |
+|---|---|
+| `must opening by 2027-09-01 "..."` | final date; the draft works backward from it |
+| `fact outlet yes`, `no` or `?` | site condition that past lessons may depend on |
+| `checks:rush,decaf` on a step | mandatory conditions this step tests |
+| `lead:5d` or `lead:?` on a step | working days that followers wait after it |
+| `same_day:yes` on a step | done on the day of the step that needs it |
+| `like:machine_setup` on a step | kind of past work to compare with |
+
+Past work lives in a folder of `.past` files plus the imported `actuals.csv`:
+
+```
+job    SITE_A.setup kind:machine_setup planned:4h started:2027-03-01 finished:2027-03-02 outlet:no "Install at site A"
+lesson SITE_A.setup 2h outlet:no "Fit an outlet" source "Technician's note"
+result KIOSK.trial cups_15 20 2027-08-31 source "Trial sheet"
+```
+
+The timesheet CSV has the columns `entry,task,date,hours`. The entry ID makes a repeated import harmless. Which system supplies it is still open ([#26](https://github.com/tinix84/planning-by-text/issues/26)).
+
+A `.slots` file holds clock times: `person @op role:OPS`, `resource BREWER`, `hours @op 2027-08-31 09:00-12:00`, `booked @op 2027-08-31 10:00-11:00 status:confirmed "Stock count"`, `need trial 2027-08-31 09:00-11:00 role:OPS BREWER`.
+
+`pbt replay` and `pbt pilot` score the two milestone benchmarks. See [docs/benchmarks](docs/benchmarks/README.md).
+
+| Code | Meaning in a brief |
+|---|---|
+| E001 / E003 / E005 | syntax error, missing source or repeated name / unknown name / figure stated twice |
+| E006 / E007 | `after:` target missing in the route / steps or formulas that depend on each other |
+| W201 | the outcome names an option |
+| W202 | two options have the same steps, dependencies, roles and effort |
+| W203 / W204 | an option has no steps / more than one step that nothing depends on |
+
+## Iterate on a plan with an AI assistant (MCP)
+
+`pbt mcp <folder>` lets an assistant work on the plan text in that folder over the [Model Context Protocol](https://modelcontextprotocol.io/docs/develop/connect-local-servers). You say what should change. The assistant proposes edits, shows which tasks and people they affect, and saves only after you approve ([ADR 0019](docs/adr/0019-edit-plans-over-mcp-through-proposals.md)).
+
+Run `npm install` in this folder first, then add the server. Replace both paths with your own, and use full paths.
+
+**Claude Desktop**: open Settings, Developer, Edit Config. Add this and restart the app.
+
+```json
+{
+  "mcpServers": {
+    "planning-by-text": {
+      "command": "node",
+      "args": ["C:\\path\\to\\planning-by-text\\src\\cli.ts", "mcp", "C:\\path\\to\\planning-by-text\\data"]
+    }
+  }
+}
+```
+
+**[Claude Code](https://code.claude.com/docs/en/mcp)** and **[Codex](https://learn.chatgpt.com/docs/extend/mcp)**:
+
+```sh
+claude mcp add --scope user planning-by-text -- node "C:\path\to\planning-by-text\src\cli.ts" mcp "C:\path\to\planning-by-text\data"
+codex mcp add planning-by-text -- node "C:\path\to\planning-by-text\src\cli.ts" mcp "C:\path\to\planning-by-text\data"
+```
+
+Then ask, for example: "Who is overbooked in March? Propose a way to fix it."
+
+- Reading and proposing never change your files. Keep `pbt_accept` on manual approval in your assistant.
+- Proposals, earlier file contents and reports are kept in a `.pbt` folder inside the served folder. To undo a saved proposal, copy its files back from `before`.
+- The server runs on your computer and opens no port. The text it reads does go to the provider of the assistant you use.
+
 ## Lint codes
 
 | Code | Meaning |

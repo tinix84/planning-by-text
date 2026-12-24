@@ -1,0 +1,7 @@
+# Synthetic. The trial needs one operator and the machine together.
+person   @op    role:OPS "Operator"
+resource BREWER "Batch brewer"
+hours  @op    2027-08-31 09:00-12:00
+hours  BREWER 2027-08-31 08:00-18:00
+booked @op    2027-08-31 10:00-11:00 status:confirmed "Stock count"
+need   trial  2027-08-31 09:00-11:00 role:OPS BREWER "On-site trial"

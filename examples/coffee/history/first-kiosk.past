@@ -1,0 +1,3 @@
+# Synthetic record of an earlier kiosk.
+job    SITE_A.setup kind:machine_setup planned:4h started:2027-03-01 finished:2027-03-02 "Install the batch brewer at site A"
+lesson SITE_A.setup 2h outlet:no "Fit a power outlet before the machine could run" source "Technician's note, 2 March 2027"

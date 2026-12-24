@@ -25,3 +25,6 @@ See `docs/agents/domain.md`.
 | 2026-11-06 | [0010: Forecast supply and exact confirmations](docs/adr/0010-forecast-supply-and-exact-confirmations.md) |
 | 2026-11-06 | [0011: Require explicit role declarations](docs/adr/0011-require-explicit-role-declarations.md) |
 | 2026-11-06 | [0012: Separate qualification profiles from planning roles](docs/adr/0012-separate-qualification-profiles-from-planning-roles.md) |
+| 2026-12-23 | [0013: Compare alternatives in a brief file](docs/adr/0013-compare-alternatives-in-a-brief-file.md) |
+| 2026-12-23 | [0014: Assistant proposes, the planner accepts](docs/adr/0014-assistant-proposes-planner-accepts.md) |
+| 2026-12-23 | [0019: Edit plans over MCP, through proposals](docs/adr/0019-edit-plans-over-mcp-through-proposals.md) |

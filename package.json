@@ -10,7 +10,9 @@
   "keywords": [],
   "author": "tinix84",
   "dependencies": {
-    "exceljs": "^4.4.0"
+    "@modelcontextprotocol/server": "^2.6.0",
+    "exceljs": "^4.4.0",
+    "zod": "^4.6.7"
   },
   "type": "module",
   "bin": {
@@ -18,5 +20,8 @@
   },
   "engines": {
     "node": ">=22.18"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0"
   }
 }

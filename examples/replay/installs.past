@@ -1,0 +1,13 @@
+# Synthetic. Written by hand to exercise the replay; it says nothing about real estimating accuracy.
+job J1.setup kind:install planned:4h started:2026-01-12 finished:2026-01-13 outlet:yes "Site 1"
+job J2.setup kind:install planned:4h started:2026-02-09 finished:2026-02-10 outlet:no  "Site 2"
+lesson J2.setup 2h outlet:no "Fit an outlet" source "Site 2 note"
+job J3.setup kind:install planned:4h started:2026-03-09 finished:2026-03-10 outlet:yes "Site 3"
+job J4.setup kind:install planned:4h started:2026-04-13 finished:2026-04-14 outlet:no  "Site 4"
+lesson J4.setup 2.5h outlet:no "Fit an outlet" source "Site 4 note"
+job J5.setup kind:install planned:4h started:2026-05-11 finished:2026-05-12 outlet:yes "Site 5"
+# An overrun nobody explained. No method could have seen it coming.
+job J6.setup kind:install planned:4h started:2026-06-08 finished:2026-06-10 outlet:yes "Site 6"
+job J7.setup kind:install planned:4h started:2026-07-13 finished:2026-07-14 "Site 7, outlet not recorded"
+job J8.setup kind:install planned:4h started:2026-08-10 finished:2026-08-11 outlet:no  "Site 8"
+lesson J8.setup 1.5h outlet:no "Fit an outlet" source "Site 8 note"

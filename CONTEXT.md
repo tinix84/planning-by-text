@@ -30,6 +30,44 @@ _Avoid_: master data, config
 The date interval in which a node's work may happen; inherited from the parent unless narrowed.
 _Avoid_: duration, timeframe
 
+### Before the plan
+
+**Brief**:
+A desired outcome with its mandatory conditions, preferences, forecasts and options, kept in its own file outside the plan.
+_Avoid_: spec, request
+
+**Mandatory condition**:
+A limit or target that rules an option out when it is not met.
+_Avoid_: requirement, preference
+
+**Preference**:
+What decides between options that meet every mandatory condition.
+_Avoid_: goal, soft constraint
+
+**Forecast**:
+An expected quantity, such as daily sales. It is not a target.
+_Avoid_: target, assumption
+
+**Option**:
+One way to reach the outcome, with its figures and its route.
+_Avoid_: scenario (that is a what-if on the brief), solution
+
+**Route**:
+The steps of an option, linked backward from the outcome to the first action.
+_Avoid_: plan (nothing is planned until an option is selected)
+
+**Verdict**:
+Whether an option is feasible, infeasible, or missing evidence against the mandatory conditions.
+_Avoid_: score, rating
+
+**Lead time**:
+Working days that must pass after a step before the next one can start, such as delivery.
+_Avoid_: duration (that is the step itself)
+
+**Proposal**:
+An edited copy of a plan that changes nothing until the planner accepts it.
+_Avoid_: draft (that is a new plan from a brief)
+
 ### Demand
 
 **Demand**:
@@ -117,6 +155,14 @@ _Avoid_: snapshot, version
 **Actuals**:
 Hours really spent, imported from the system of record; never typed into the plan.
 _Avoid_: bookings (those are planned), timesheet
+
+**Lesson**:
+A documented reason why a finished job took extra hours, with its source and the site fact it depended on.
+_Avoid_: comment, guess
+
+**Result**:
+A recorded outcome of a trial. Only a result demonstrates a mandatory condition.
+_Avoid_: check (that is planned), evidence
 
 **Variance**:
 Actuals plus remaining effort, minus baseline effort.
