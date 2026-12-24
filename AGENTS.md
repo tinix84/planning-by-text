@@ -24,4 +24,4 @@ Planning by Text: a plain-text language and TypeScript tool for resource plannin
 - Issue tracker: GitHub Issues in `tinix84/planning-by-text`, see `docs/agents/issue-tracker.md`
 - Triage labels: `docs/agents/triage-labels.md`
 - Domain docs: `docs/agents/domain.md`
-- Design map: `.scratch/pbt-design/map.md`; v1 spec and tickets: `.scratch/pbt-v1/`
+- Plan: design map [issue 14](https://github.com/tinix84/planning-by-text/issues/14), v1 spec [issue 15](https://github.com/tinix84/planning-by-text/issues/15), planning assistant [issue 16](https://github.com/tinix84/planning-by-text/issues/16). `.scratch/` holds historical records only
