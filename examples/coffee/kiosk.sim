@@ -1,0 +1,20 @@
+# Synthetic. What could go wrong with the batch brewer before 1 September, and what could be changed.
+simulate kiosk.brief option:BATCH start:2027-08-09 confidence:80%
+budget 50 unit:CHF # the brewer costs 950 and the brief allows 1,000
+
+# The brief leaves the delivery time open and the trial untested. These lines are assumptions for the simulation only.
++BATCH.order "Order the batch brewer" ~0.5h ?BUY lead:8d checks:cap
+spread +BATCH.order 0.5..1.8 "Delivery of the brewer" assumed "No quote for the delivery yet"
+risk OUTLET +BATCH.setup 50% +4d "The kiosk has no suitable outlet" assumed "Nobody has looked; one earlier site had none"
+risk TRIAL  +BATCH.trial 40% +9d "The brewer fails the rush trial and must be exchanged" assumed "No trial with this brewer yet"
+
+lever BORROW "Time 20 cups on a borrowed brewer before ordering" cost:20 assumed "Coffee and a favour"
++BATCH.test  "Time 20 cups, four of them decaf, on a borrowed brewer" ~2h ?OPS
++BATCH.order "Order the batch brewer" ~0.5h ?BUY lead:8d checks:cap after:.test
+risk TRIAL +BATCH.trial 5% +9d "The brewer fails the rush trial and must be exchanged" assumed "Tested before"
+lever OUTLET "Check the outlet today; fit one while the brewer is on its way" cost:0 assumed "The landlord pays for the outlet"
++BATCH.outlet "Check the outlet and fit one if needed" ~1h ?OPS
++BATCH.setup  "Set up the batch brewer" ~0.75h ?OPS like:machine_setup after:.order,.outlet
+risk OUTLET +BATCH.outlet 50% +4d "The kiosk has no suitable outlet" assumed "Nobody has looked; one earlier site had none"
+lever PICKUP "Buy from a local shop and collect it" cost:80 assumed "Shop price above the online quote"
+spread +BATCH.order 0.1..1 "Delivery of the brewer" assumed "In stock"

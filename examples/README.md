@@ -10,7 +10,10 @@ Every company, person and project here is invented. Use the plans to learn the l
 | `broken` | A plan full of plausible mistakes. | Ten errors, including a mistyped project, an impossible date and a dependency cycle. |
 | `changes` | A website relaunch where requests, roles and dates moved. | A half-confirmed request counts twice, a second role covers the icon set, a budget is exceeded, and a slipped predecessor leaves the launch without dates. |
 
+Two examples start before the plan, from a brief: `coffee` (a kiosk) and `house` (a family house). Each has a `.sim` file for `pbt simulate`. [The recorded rounds](../docs/runs/planning-rounds.md) improve both, one change at a time.
+
 ```sh
+node src/cli.ts simulate examples/house/house.sim
 node src/cli.ts lint   examples/matrix-rd
 node src/cli.ts report examples/matrix-rd -o plan.html
 node src/cli.ts lint   examples/mid-project --as-of 2027-06-15

@@ -1,0 +1,60 @@
+# Synthetic example. Prices and durations are invented to show the method, except where a line names its source; replace them before you build anything.
+# The brief it came from:
+# "Our lease ends in the summer of 2028 and our daughter starts school in August. We want to live
+#  in our own house by then. We need four bedrooms and cannot spend more than CHF 700,000."
+brief HOUSE "Family house"
+outcome "The family lives in its own home before the school year starts"
+
+measure price "Price without land" unit:CHF
+measure rooms "Bedrooms"
+
+must home by 2028-07-31 "Move in before the lease ends" source "Brief"
+must cap  price <= 700000 "Stay within the budget" source "Brief"
+must beds rooms >= 4 "A bedroom for everyone" source "Brief"
+prefer cheap min price "Low price"
+
+role OWNER    "Family"
+role ARCH     "Architect and site manager"
+role MASON    "Masons"
+role CARP     "Carpenters"
+role SERVICES "Plumber and electrician"
+role FINISH   "Interior finishing"
+
+option MASONRY "Masonry house"
+value MASONRY price 660000 source "Synthetic quote"
+value MASONRY rooms 4 source "Synthetic floor plan"
+# Read upward from the first action, downward from the outcome.
++MASONRY.live     "Move in" ~16h ?OWNER crew:2 checks:home,beds after:.accept
++MASONRY.accept   "Final inspection and permission to move in" ~16h ?ARCH lead:10d after:.finish,.outside
++MASONRY.outside  "Drains, access and terrace" ~320h ?MASON crew:4 after:.roof
++MASONRY.finish   "Floors, paint, kitchen and bathrooms" ~960h ?FINISH crew:4 after:.screed,.kitchen
++MASONRY.kitchen  "Choose and order the kitchen" ~24h ?OWNER lead:60d after:.design
++MASONRY.screed   "Pour the 50 mm floor screed and let it dry" ~48h ?FINISH crew:3 lead:43d after:.services # drying: 60 calendar days
++MASONRY.services "Pipes, wiring and heating" ~720h ?SERVICES crew:3 after:.closed
++MASONRY.closed   "Fit the windows and close the shell" ~120h ?CARP crew:3 after:.roof,.windows
++MASONRY.windows  "Measure the openings and order the windows" ~16h ?ARCH lead:50d after:.walls
++MASONRY.roof     "Build the roof" ~480h ?CARP crew:4 after:.walls
++MASONRY.walls    "Build walls and ceilings" ~2400h ?MASON crew:5 after:.base
++MASONRY.base     "Excavate and pour the foundation" ~600h ?MASON crew:5 lead:10d after:.permit,.tender
++MASONRY.tender   "Get quotes and sign the contractors" ~80h ?ARCH checks:cap lead:20d after:.permit
++MASONRY.permit   "Apply for the building permit" ~40h ?ARCH lead:80d after:.design # planner chose the Swiss average, 24 December 2026: 140 calendar days from application to permit, objections included
++MASONRY.design   "Design the house" ~320h ?ARCH after:.why
++MASONRY.why      "Agree what the family needs from the house" ~24h ?OWNER
+
+option FLAT "Buy a finished flat"
+value FLAT price 690000 source "Synthetic listing"
+value FLAT rooms 3 source "Synthetic listing"
++FLAT.live   "Move in" ~16h ?OWNER checks:home,beds after:.sign
++FLAT.sign   "Sign the purchase" ~8h ?OWNER checks:cap lead:40d after:.search
++FLAT.search "Search and visit flats" ~60h ?OWNER
+
+option TIMBER "Prefabricated timber house"
+value TIMBER price 740000 source "Synthetic quote"
+value TIMBER rooms 4 source "Synthetic floor plan"
++TIMBER.live    "Move in" ~16h ?OWNER checks:home,beds after:.finish
++TIMBER.finish  "Pipes, wiring, floors and paint" ~1200h ?FINISH crew:5 after:.erect
++TIMBER.erect   "Put up the prefabricated house" ~160h ?CARP crew:5 after:.base,.factory
++TIMBER.factory "Produce the house in the factory" ~16h ?ARCH checks:cap lead:80d after:.permit
++TIMBER.base    "Excavate and pour the foundation" ~400h ?MASON crew:5 lead:10d after:.permit
++TIMBER.permit  "Apply for the building permit" ~40h ?ARCH lead:80d after:.design # planner chose the Swiss average, 24 December 2026: 140 calendar days from application to permit, objections included
++TIMBER.design  "Design the house" ~240h ?ARCH

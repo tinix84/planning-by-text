@@ -1,0 +1,33 @@
+# Synthetic. What is uncertain about the masonry house, and what could be changed.
+simulate house.brief option:MASONRY start:2027-01-04 confidence:80%
+budget 35000 unit:CHF # the brief allows 700,000 and the house costs 660,000; 5,000 stays in reserve
+
+# Factors on the estimate: at best .. at worst. They stretch the work and the waiting time.
+spread +MASONRY.design   0.8..1.8 "Design changes" assumed "Families change their minds"
+spread +MASONRY.permit   0.8..1.5 "Speed of the permit office" assumed "Depends on the town"
+spread +MASONRY.tender   0.8..1.5 "Contractors' replies" assumed "Busy market"
+spread +MASONRY.base     0.9..1.6 "Condition of the ground" assumed "No soil survey yet"
+spread +MASONRY.walls    0.9..1.3 "Pace of the masons" assumed "Weather and crew"
+spread +MASONRY.windows  0.8..1.4 "Delivery of the windows" assumed "Supplier's usual range"
+spread +MASONRY.services 0.9..1.4 "Pipes and wiring" assumed "Many small tasks"
+spread +MASONRY.finish   0.9..1.5 "Interior finishing" assumed "Many small tasks"
+risk OBJECTION +MASONRY.permit 30% +40d "A neighbour objects to the permit" assumed "Not asked yet"
+risk FROST     +MASONRY.walls  30% +10d "Frost stops the masons" assumed "Depends on the season"
+risk DEFECTS   +MASONRY.accept 25% +10d "The inspection finds defects" assumed "Common with new houses"
+
+lever WINDOWS "Order the windows from the drawings, before the walls stand" cost:3000 assumed "Extra for wider fitting tolerances"
++MASONRY.windows "Order the windows from the drawings" ~16h ?ARCH lead:50d after:.tender
+lever TENDER "Get quotes while the permit office decides" cost:0 assumed "Quotes stay valid for three months"
++MASONRY.tender "Get quotes and sign the contractors, subject to the permit" ~80h ?ARCH checks:cap lead:20d after:.design
+lever DRYFLOOR "Lay dry floor panels instead of wet screed" cost:9000 assumed "Panels need no drying time"
++MASONRY.screed "Lay dry floor panels" ~72h ?FINISH crew:3 after:.services
+lever NEIGHBOUR "Show the neighbours the drawings before applying" cost:500 assumed "One evening and a small change"
++MASONRY.neighbours "Show the neighbours the drawings and settle their concerns" ~8h ?OWNER after:.design
++MASONRY.permit   "Apply for the building permit" ~40h ?ARCH lead:80d after:.neighbours
+risk OBJECTION +MASONRY.permit 10% +40d "A neighbour objects to the permit" assumed "Most objections are settled early"
+lever MASONS "Add three masons for the walls" cost:16000 assumed "Scaffolding and a second foreman"
++MASONRY.walls "Build walls and ceilings" ~2400h ?MASON crew:8 after:.base
+lever TRUSSES "Order the roof prefabricated" cost:5000 assumed "Factory price"
++MASONRY.roof "Put up the prefabricated roof" ~160h ?CARP crew:4 after:.walls
+lever KITCHEN "Pay for express delivery of the kitchen" cost:2500 assumed "Supplier's surcharge"
++MASONRY.kitchen "Choose and order the kitchen, express" ~24h ?OWNER lead:25d after:.design
