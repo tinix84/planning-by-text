@@ -10,6 +10,7 @@ import { Workspace } from "../src/workspace.ts";
 function folder(): string {
   const dir = mkdtempSync(join(tmpdir(), "pbt-mcp-"));
   cpSync("examples/coffee", join(dir, "coffee"), { recursive: true });
+  cpSync("examples/board", join(dir, "board"), { recursive: true });
   cpSync("test/fixtures/basic", join(dir, "basic"), { recursive: true }); // has lint errors of its own
   return dir;
 }
@@ -28,7 +29,7 @@ async function call(name: string, args: Record<string, unknown> = {}, fails = fa
 
 test("only accept, discard and import are marked destructive; reads are marked read-only", async () => {
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 19);
+  assert.equal(tools.length, 20);
   assert.deepEqual(tools.filter((t) => t.annotations?.destructiveHint).map((t) => t.name).sort(), ["pbt_accept", "pbt_discard", "pbt_import_hours"]);
   assert.ok(tools.every((t) => t.description && t.annotations));
   for (const topic of ["language", "checks", "brief", "assistant"]) assert.ok((await call("pbt_guide", { topic })).length > 500, topic);
@@ -94,6 +95,7 @@ test("a brief and past work can be edited and used inside a proposal", async () 
   assert.match(await call("pbt_read", { file: "coffee/dated/projects/KIOSK.pbt" }), /KIOSK\.order .* 2027-08-09 start_by:2027-08-/);
   assert.match(await call("pbt_simulate", { sim: "coffee/kiosk.sim" }), /The date does not hold/);
   assert.match(await call("pbt_simulate", { sim: "coffee/kiosk.sim", take: ["BORROW", "OUTLET"] }), /The date holds/);
+  assert.match(await call("pbt_trace", { trace: "board/board.trace" }), /Every need is traced/);
   const page = (await call("pbt_report", { plan: "basic" })).replace("Wrote ", "");
   assert.match(readFileSync(page, "utf8"), /<!doctype html>/i);
 });

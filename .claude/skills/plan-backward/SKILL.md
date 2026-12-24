@@ -6,7 +6,7 @@ description: Plan a project from its WHY backward to the first action, then impr
 # Plan backward, improve in rounds
 
 You write the text files and ask the questions. `pbt` does all arithmetic. Never state a date, chance or gain that it did not print.
-Syntax and rules: `docs/agents/planning-assistant.md`. Worked examples: `examples/house/`, `examples/coffee/`.
+Syntax and rules: `docs/agents/planning-assistant.md`. Worked examples: `examples/house/`, `examples/coffee/`, `examples/board/`.
 
 ## 1. Find the WHY
 
@@ -19,6 +19,13 @@ Syntax and rules: `docs/agents/planning-assistant.md`. Worked examples: `example
 1. Start at the outcome. Ask "what must be true just before this?" and write one step per answer. Stop at something that can start today.
 2. Give each step a role, an effort, `crew:` when several people work together, and `lead:` for waiting time.
 3. Run `compare` and let the planner choose the option.
+
+For a product that must meet rules, such as CE marking, start the walk at the rules:
+
+1. For each option, look up which rules apply, at the official source. The option can decide this: a voltage or a radio changes the list. Read the text, never rely on memory, and keep the link.
+2. Write a `.trace` file with a `need` for every rule that applies and an `exclude` with the reason for every rule that does not. Add the needs of the user.
+3. Turn each need into `req` lines that a test can pass or fail. Link each one to its design step and its test. Example: `examples/board/board.trace`.
+4. Run `trace` and close every gap. Run it again with `--brief` after each round, because a lever can move a test. Say that it checks links and is not legal advice.
 
 ## 3. Set the baseline
 

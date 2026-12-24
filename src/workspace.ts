@@ -9,10 +9,11 @@ import { parseHistory } from "./history.ts";
 import type { Diag } from "./parse.ts";
 import { parseSim } from "./simulate.ts";
 import { parseSlots } from "./slots.ts";
+import { parseTrace } from "./trace.ts";
 
 export const PRIVATE_DIR = ".pbt"; // proposals and generated reports; plan readers skip dot folders
-const EDITABLE = /\.(pbt|brief|past|slots|sim)$/;
-const READABLE = /\.(pbt|brief|past|slots|sim|csv|md)$/;
+const EDITABLE = /\.(pbt|brief|past|slots|sim|trace)$/;
+const READABLE = /\.(pbt|brief|past|slots|sim|trace|csv|md)$/;
 export const SHEETS = /\.xlsx$/i; // only for importing hours
 const MAX_BYTES = 2_000_000;
 
@@ -149,7 +150,7 @@ export class Workspace {
     }
     input.edits.forEach((e, i) => {
       const where = `edit ${i + 1}, ${e.file}`, name = this.name(e.file);
-      if (!EDITABLE.test(name)) throw new Error(`${where}: only .pbt, .brief, .past, .slots and .sim files can be edited; hours come from pbt_import_hours`);
+      if (!EDITABLE.test(name)) throw new Error(`${where}: only .pbt, .brief, .past, .slots, .sim and .trace files can be edited; hours come from pbt_import_hours`);
       if (name.endsWith(".pbt") && (p.plan === undefined || (p.plan && !name.startsWith(`${p.plan}/`)))) throw new Error(`${where}: give the plan folder that holds this file`);
       const there = name in p.files || existsSync(this.at(name));
       if (!e.old_text) {
@@ -176,6 +177,7 @@ export class Workspace {
       if (file.endsWith(".brief")) faults.push(...parseBrief(f.text, file).diagnostics);
       if (file.endsWith(".past")) faults.push(...parseHistory([{ path: file, text: f.text }]).diagnostics);
       if (file.endsWith(".sim")) faults.push(...parseSim(f.text, file).diagnostics);
+      if (file.endsWith(".trace")) faults.push(...parseTrace(f.text, file).diagnostics);
       if (file.endsWith(".slots")) faults.push(...parseSlots(f.text, file).diagnostics);
       return { file, created: f.base === null, removed: minus(before, after), added: minus(after, before) };
     });

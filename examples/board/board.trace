@@ -1,0 +1,34 @@
+# The V-model of the USB board: need, requirement, design step, test. Rules read on 24 December 2026; not legal advice.
+trace board.brief option:USB release:.declare
+
+need DISTURB    "The board does not disturb radios and other equipment" source "EMC Directive 2014/30/EU, Annex I(1)(a), https://eur-lex.europa.eu/eli/dir/2014/30/eng"
+need WITHSTAND  "The board keeps working under the disturbances of a home or a classroom" source "EMC Directive 2014/30/EU, Annex I(1)(b), https://eur-lex.europa.eu/eli/dir/2014/30/eng"
+need SAFE       "The board does not burn or hurt anyone, also when used wrongly" source "General Product Safety Regulation (EU) 2023/988, https://eur-lex.europa.eu/eli/reg/2023/988/oj/eng"
+need SUBSTANCES "The board contains no restricted substances" source "RoHS Directive 2011/65/EU, Articles 4 and 7, https://legislation.gov.uk/eudr/2011/65/body/adopted/data.pdf"
+need CYBER      "The board is secure, and weaknesses found later are fixed" source "Cyber Resilience Act (EU) 2024/2847, Annex I, for every unit placed on the market from 11 December 2027, https://digital-strategy.ec.europa.eu/en/policies/cra-summary"
+need PROOF      "An authority can check all of this for ten years" source "EMC Directive 2014/30/EU, Article 7 and Annex II, https://eur-lex.europa.eu/eli/dir/2014/30/eng"
+need LESSON     "A beginner succeeds within an hour" source "Brief"
+
+exclude LVD "Low Voltage Directive: it starts at 50 V AC or 75 V DC, and the board stays at or below 24 V DC. Safety is still needed, see SAFE." source "European Commission, https://single-market-economy.ec.europa.eu/sectors/electrical-and-electronic-engineering-industries-eei/low-voltage-directive-lvd_en"
+exclude RED "Radio Equipment Directive: the board has no radio. With Wi-Fi it would replace the LVD and EMC Directives, with safety at any voltage." source "Directive 2014/53/EU, Articles 1(4) and 3, https://www.legislation.gov.uk/eudr/2014/53/body/data.htm"
+
+# EN 55032 and EN 55035 are the standards Arduino names, for example at https://docs.arduino.cc/static/3d7f5eb1ef02d87cfc076e444e608045/Arduino_TPX00031-DoC_CE.pdf
+req EMIT    "Emissions stay below the class B limits of EN 55032" from:DISTURB verify:.emclab
+req GROUND  "An unbroken ground lies under every fast signal, and the USB shield is connected to it" from:EMIT,ESD design:.layout verify:.review
+req FILTER  "USB and supply inputs have places for filters, and the clock has a series resistor" from:EMIT design:.schematic verify:.review
+req IMMUNE  "The board meets the immunity levels of EN 55035" from:WITHSTAND verify:.emclab
+req ESD     "Every connector survives a static discharge" from:IMMUNE design:.schematic verify:.emclab
+req RESTART "The program restarts by itself after a disturbance" from:IMMUNE design:.firmware verify:.emclab
+
+req LIMIT24 "No point on the board exceeds 24 V DC" from:SAFE design:.power verify:.bringup
+req HEAT    "No part becomes hot enough to burn, also with a shorted output" from:SAFE design:.schematic verify:.abuse
+req REVERSE "Wrong polarity and 24 V at the supply input do no harm" from:SAFE design:.schematic verify:.abuse
+req NOTES   "Beginners understand the limits in the safety notes" from:SAFE design:.guide verify:.usertest
+
+req PARTS   "Every part has a material declaration" from:SUBSTANCES design:.schematic verify:.rohs
+req BOOT    "Nobody can replace the bootloader over USB without pressing a button on the board" from:CYBER design:.firmware verify:.cyber
+req REPORT  "A security contact, an update path and a list of the software parts exist" from:CYBER design:.support verify:.cyber
+
+req FILE    "The technical file holds the risk analysis, drawings, standards used, calculations and test reports" from:PROOF design:.risks,.reqs verify:.file
+req MARK    "The CE mark, the type and the maker's address are on the board" from:PROOF design:.layout verify:.review
+req HOUR    "Nine of ten beginners finish the first lesson within an hour" from:LESSON design:.guide,.firmware verify:.usertest

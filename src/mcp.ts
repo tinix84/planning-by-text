@@ -152,7 +152,7 @@ export function createServer(ws: Workspace): McpServer {
 
   server.registerTool("pbt_propose", {
     title: "Propose edits",
-    description: `Collects edits to .pbt, .brief, .past, .slots or .sim files in a proposal and returns the changes, the affected tasks and the new problems. The real files stay as they are.
+    description: `Collects edits to .pbt, .brief, .past, .slots, .sim or .trace files in a proposal and returns the changes, the affected tasks and the new problems. The real files stay as they are.
 
 Give a title to start, or a proposal ID to refine one. All edits of a call apply, or none. End each changed plan line with "# source: ..." to say where the change comes from. Keep a factual correction and a remedy in separate proposals, so that the planner can accept one without the other.`,
     inputSchema: z.strictObject({
@@ -206,6 +206,12 @@ Give a title to start, or a proposal ID to refine one. All edits of a call apply
     description: "Runs a .sim file: the chance to meet the final date, the steps that decide it, the uncertain facts worth asking about first, and the possible changes ranked by effect. Use take to try changes without editing the file.",
     inputSchema: z.strictObject({ sim: file(".sim file"), proposal: proposalArg, take: z.array(z.string().regex(/^[\w-]+$/)).max(20).default([]).describe("Lever names to try, on top of those the file already takes") }), annotations: reads,
   }, async ({ sim, proposal, take }) => run("simulate", [path(sim), ...take.flatMap((t) => ["--take", t])], proposal));
+
+  server.registerTool("pbt_trace", {
+    title: "Check the V-model trace",
+    description: "Reads a .trace file and shows each need with its requirements, design steps, tests and results. It names every gap: a need without a requirement, a requirement without a design step or a test, a test that can run before the design is finished, and a release that does not wait for the evidence.",
+    inputSchema: z.strictObject({ trace: file(".trace file"), brief: file("Another .brief file to check the same trace against, such as an improved route").optional(), proposal: proposalArg }), annotations: reads,
+  }, async ({ trace, brief, proposal }) => run("trace", [path(trace), ...(brief ? ["--brief", path(brief)] : [])], proposal));
 
   server.registerTool("pbt_draft", {
     title: "Draft a plan from an option",
