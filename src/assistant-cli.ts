@@ -11,12 +11,13 @@ import { estimateBrief, kickoffEvidence, mergeEntries, parseHistory, positive, r
 import type { Diag } from "./parse.ts";
 import { applySteps, parseSim, simulate, simulationBlocks } from "./simulate.ts";
 import { checkSlots, parseSlots } from "./slots.ts";
+import { workPage } from "./work.ts";
 import { checkTrace, parseTrace, traceBlocks } from "./trace.ts";
 
 export const ASSISTANT_USAGE = `planning assistant:
   pbt compare  <file.brief> [--set name=number ...] [-o a.html]   compare the options in a brief
   pbt estimate <file.brief> [--history dir]                       ground route efforts in past work
-  pbt simulate <file.sim> [--take ID ...] [-o s.html] [--brief new.brief]  chance to be on time, and what helps most
+  pbt simulate <file.sim> [--take ID ...] [-o s.html] [--brief new.brief] [--work w.html]  chance to be on time, and what helps most
   pbt trace    <file.trace> [--brief other.brief] [-o t.html]     V-model: need, requirement, design step, test; exit 1 on gaps
   pbt draft    <file.brief> --option ID -o dir [--start YYYY-MM-DD]  write a draft plan; with a start day, show when to start each step
   pbt review   <dir> --brief file.brief [--history dir]           trace tasks and mandatory conditions
@@ -105,12 +106,19 @@ const COMMANDS: Record<string, Command> = {
   },
 
   simulate(argv, io) {
-    const { pos: [file], opt } = parseArgs(argv, 1, { "--take": "value", "-o": "value", "--brief": "value" });
+    const { pos: [file], opt } = parseArgs(argv, 1, { "--take": "value", "-o": "value", "--brief": "value", "--work": "value" });
     const { sim, diagnostics } = parseSim(io.read(file), file);
     check(diagnostics);
     const source = join(...file.split(/[\\/]/).slice(0, -1), sim.brief), text = io.read(source);
     const { result, diagnostics: faults } = simulate(text, sim, (opt.get("--take") ?? []).flatMap((s) => s.split(",")));
     check(faults);
+    const work = opt.get("--work")?.[0];
+    if (work) {
+      if (opt.has("--take")) throw new UsageError("--work opens the file as it is; choose the changes on the page");
+      io.write(work, workPage(result!.brief.title, text, io.read(file), source, file));
+      io.print(`wrote ${work}. Changes on that page are what-ifs; copy them back to keep them.`);
+      return 0;
+    }
     const blocks = simulationBlocks(result!), out = opt.get("-o")?.[0], brief = opt.get("--brief")?.[0];
     if (brief) {
       if (io.exists(brief)) throw new Error(`${brief} exists; choose a new file so that no brief is overwritten`);

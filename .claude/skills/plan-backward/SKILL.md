@@ -29,12 +29,14 @@ For a product that must meet rules, such as CE marking, start the walk at the ru
 
 ## 3. Set the baseline
 
-1. Write a `.sim` file: `simulate`, a `budget`, a `spread` or `risk` for each step that could surprise you, and 5 to 8 `lever` lines. Mark your own guesses `assumed`.
+1. Write a `.sim` file: `simulate`, a `budget`, a `spread` or `risk` for each step that could surprise you, and 5 to 8 `lever` lines. Mark your own guesses `assumed`. When money matters, add `rate`, `buy` and `funds` lines, and a `cost:` on each risk; ask the planner for these figures.
 2. Look for levers in this order: work that waits without need, waiting time that can start earlier, a risk that can be tested early and cheaply, scope the WHY does not need, and only then more people or money.
 3. Run `simulate`. Show the planner the promised date next to the date the estimates add up to.
 4. Grill only on "What to ask first". One question at a time, with your recommended answer. Write the answer into the file with `source`, run again, and ask the new first question. Stop when an answer could no longer change which lever comes first.
 
 ## 4. Improve in rounds
+
+Offer the interactive page: `simulate <file.sim> --work <page.html>`. It shows the goal on top and the biggest rocks as the tallest blocks, and the planner can try changes and correct steps there. Take over the lines they copy back, then run `simulate` again.
 
 Each round:
 

@@ -1,6 +1,8 @@
 # Synthetic. What could go wrong with the batch brewer before 1 September, and what could be changed.
 simulate kiosk.brief option:BATCH start:2027-08-09 confidence:80%
 budget 50 unit:CHF # the brewer costs 950 and the brief allows 1,000
+funds 1000 source "The brief allows 1,000"
+buy BREWER +BATCH.order 950 "Batch brewer" source "The quote in the brief"
 
 # The brief leaves the delivery time open and the trial untested. These lines are assumptions for the simulation only.
 +BATCH.order "Order the batch brewer" ~0.5h ?BUY lead:8d checks:cap

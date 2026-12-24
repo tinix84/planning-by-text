@@ -56,7 +56,7 @@ export function capacityAt(p: Person, day: number): number {
 }
 
 /** The share of the effort that falls on each role of a node. Roles without a share divide the remainder. */
-export function roleShares(n: Node): [string, number][] {
+export function roleShares(n: Pick<Node, "roles">): [string, number][] {
   const explicit = n.roles.reduce((sum, r) => sum + (r.share ?? 0), 0), open = n.roles.filter((r) => r.share === undefined).length;
   return n.roles.map((r) => [r.role, r.share ?? Math.max(0, 1 - explicit) / open]);
 }
