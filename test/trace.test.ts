@@ -58,6 +58,23 @@ test("a test of the whole waits for the design of its parts, and a change repeat
   assert.match(toMarkdown(traceBlocks(check(`req R "Whole holds" from:N verify:.test\nreq DRAWN "Drawn" from:R design:.draw verify:.inspect\n`))), /\| X\.draw \| X\.test; X\.inspect \|/);
 });
 
+test("a step that must wait for the release is a gap, and a step without an order is named", () => {
+  const early = BRIEF.replace("+X.sell ~8h ?A after:.sign", "+X.sell ~8h ?A after:.test\n+X.end ~8h ?A after:.sell,.sign");
+  const held = (text: string, brief: string) => checkTrace(parseBrief(brief).brief, parseTrace(HEAD.replace("release:.sign", "release:.sign hold:.sell") + text).trace);
+  assert.match(toMarkdown(traceBlocks(check(GOOD, early))), /can happen before or after "X\.sign": X\.sell\./);
+  assert.deepEqual(held(GOOD, early).result!.gaps, ['"X.sell" does not wait for "X.sign".']);
+  assert.deepEqual(held(GOOD, BRIEF).result!.gaps, []);
+  assert.doesNotMatch(toMarkdown(traceBlocks(check(GOOD))), /before or after/);
+  assert.match(checkTrace(parseBrief(BRIEF).brief, parseTrace(HEAD.replace("release:.sign", "release:.sign hold:.gone")).trace).diagnostics[0].msg, /hold: names \.gone/);
+});
+
+test("a change repeats the tests of the design steps that follow it", () => {
+  const chain = BRIEF.replace("+X.code ~8h ?A", "+X.code ~8h ?A after:.arch\n+X.arch ~8h ?A");
+  const page = toMarkdown(traceBlocks(check(`${GOOD}req C "Code holds" from:N design:.code verify:.test\nreq D "Drawing holds" from:N design:.draw verify:.inspect\n`, chain)));
+  assert.match(page, /\| X\.arch \| X\.test \|/);
+  assert.match(page, /\| X\.code \| X\.test \|/);
+});
+
 test("only the latest result counts", () => {
   const fail = 'result R fail 2027-05-01 source "Report 1"\n', pass = 'result R pass 2027-06-01 source "Report 2"\n';
   assert.match(toMarkdown(traceBlocks(check(GOOD + pass + fail))), /1 of 1 requirements are shown by a result\./);
@@ -71,6 +88,8 @@ test("mistakes are named", () => {
   assert.match(faults('req R "x" from:N design:.nowhere verify:.test\n'), /\.nowhere, which is not a step of option X/);
   assert.match(faults('req R "x" from:Q\nreq Q "y" from:R\n'), /comes from itself/);
   assert.match(faults('need N "Again" source "Law"\n'), /already used/);
+  assert.match(faults('req R "x" from:N design:.draw verify:.test source "EN 1"\n'), /source belongs on need, exclude and result lines/);
+  assert.match(parseTrace('trace job.brief option:X release:.sign source "Law"\n').diagnostics[0].msg, /source belongs on/);
   assert.match(faults(GOOD + 'result R pass 2027-06 source "r"\n'), /full date/);
   assert.match(faults(GOOD + 'result Z pass 2027-06-01 source "r"\n'), /unknown requirement Z/);
 });

@@ -1,5 +1,5 @@
 # The V-model of the USB board: need, requirement, design step, test. Rules read on 24 December 2026; not legal advice.
-trace board.brief option:USB release:.declare
+trace board.brief option:USB release:.declare hold:.sell
 
 need DISTURB    "The board does not disturb radios and other equipment" source "EMC Directive 2014/30/EU, Annex I(1)(a), https://eur-lex.europa.eu/eli/dir/2014/30/eng"
 need WITHSTAND  "The board keeps working under the disturbances of a home or a classroom" source "EMC Directive 2014/30/EU, Annex I(1)(b), https://eur-lex.europa.eu/eli/dir/2014/30/eng"
