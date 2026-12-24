@@ -117,10 +117,10 @@ test("mistakes are named", () => {
   assert.match(faults('lever BAD "Bad" cost:0 assumed "guess"\n+X.left ~8h ?A after:.nowhere\n'), /with BAD/);
 });
 
-test("the examples show an optimistic sum, and combinations that hold the date", () => {
-  for (const [name, best] of [["house/house", ["WINDOWS", "TENDER"]], ["coffee/kiosk", ["BORROW", "OUTLET"]]] as const) {
+test("the examples show a promise later than the sum of estimates, and combinations that hold the date", () => {
+  for (const [name, best] of [["house/house", ["WINDOWS", "TENDER", "NEIGHBOUR", "TRUSSES"]], ["coffee/kiosk", ["BORROW", "OUTLET"]]] as const) {
     const { sim } = parseSim(readFileSync(`examples/${name}.sim`, "utf8")), { result: r } = simulate(readFileSync(`examples/${name}.brief`, "utf8"), sim);
-    assert.ok(r!.now.finish <= r!.deadline && r!.now.promise > r!.deadline, name);
+    assert.ok(r!.now.promise > r!.now.finish && r!.now.promise > r!.deadline, name);
     assert.deepEqual(r!.best!.levers.map((l) => l.id), best);
     assert.ok(r!.best!.outcome.promise <= r!.deadline, name);
   }

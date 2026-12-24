@@ -1,4 +1,4 @@
-# Synthetic example. Every price and duration is invented to show the method; replace them before you build anything.
+# Synthetic example. Prices and durations are invented to show the method, except where a line names its source; replace them before you build anything.
 # The brief it came from:
 # "Our lease ends in the summer of 2028 and our daughter starts school in August. We want to live
 #  in our own house by then. We need four bedrooms and cannot spend more than CHF 700,000."
@@ -37,7 +37,7 @@ value MASONRY rooms 4 source "Synthetic floor plan"
 +MASONRY.walls    "Build walls and ceilings" ~2400h ?MASON crew:5 after:.base
 +MASONRY.base     "Excavate and pour the foundation" ~600h ?MASON crew:5 lead:10d after:.permit,.tender
 +MASONRY.tender   "Get quotes and sign the contractors" ~80h ?ARCH checks:cap lead:20d after:.permit
-+MASONRY.permit   "Apply for the building permit" ~40h ?ARCH lead:65d after:.design
++MASONRY.permit   "Apply for the building permit" ~40h ?ARCH lead:80d after:.design # planner chose the Swiss average, 24 December 2026: 140 calendar days from application to permit, objections included
 +MASONRY.design   "Design the house" ~320h ?ARCH after:.why
 +MASONRY.why      "Agree what the family needs from the house" ~24h ?OWNER
 
@@ -56,5 +56,5 @@ value TIMBER rooms 4 source "Synthetic floor plan"
 +TIMBER.erect   "Put up the prefabricated house" ~160h ?CARP crew:5 after:.base,.factory
 +TIMBER.factory "Produce the house in the factory" ~16h ?ARCH checks:cap lead:80d after:.permit
 +TIMBER.base    "Excavate and pour the foundation" ~400h ?MASON crew:5 lead:10d after:.permit
-+TIMBER.permit  "Apply for the building permit" ~40h ?ARCH lead:65d after:.design
++TIMBER.permit  "Apply for the building permit" ~40h ?ARCH lead:80d after:.design # planner chose the Swiss average, 24 December 2026: 140 calendar days from application to permit, objections included
 +TIMBER.design  "Design the house" ~240h ?ARCH

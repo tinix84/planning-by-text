@@ -15,3 +15,4 @@
 | 2026-12-23 | [0017: Leveling stays inside available slack](docs/adr/0017-leveling-stays-inside-slack.md) |
 | 2026-12-23 | [0018: Actual hours use a neutral CSV and a mapping file](docs/adr/0018-actual-hours-use-a-neutral-csv.md) |
 | 2026-12-23 | [0019: Edit plans over MCP, through proposals](docs/adr/0019-edit-plans-over-mcp-through-proposals.md) |
+| 2026-12-24 | [0020: Improve a route by simulation and ranked levers](docs/adr/0020-improve-routes-by-simulation-and-ranked-levers.md) |

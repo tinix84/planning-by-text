@@ -6,7 +6,7 @@ Date: 2026-12-24.
 
 We use simulation with a simple search and not reinforcement learning. Reinforcement learning learns a policy from many repeated problems; one [scheduling study](https://arxiv.org/html/2505.03323v2) trained each model on 3,000 to 5,000 generated instances. A planner has one plan and about ten possible changes. That is at most 1,024 combinations, so the tool tries them all and finds the best one within the model. A learned policy could at best match that, and could not explain itself.
 
-The rounds still take the largest effect first, because the planner has to judge each change and knows things the file does not. Largest first can cost more than needed: in the house example it holds the date for CHF 12,000, and the full search finds CHF 3,000. The report therefore shows both.
+The rounds still take the largest effect first, because the planner has to judge each change and knows things the file does not. Largest first can cost more than needed: in the house example it holds the date for CHF 12,000, and the full search finds CHF 8,500. The report therefore shows both.
 
 The promised date comes from simulation because adding up estimates is too optimistic where parallel paths meet ([merge bias](https://gaoinnovations.gov/schedule-guide/merge-bias-and-schedule-underestimation.html)). All variants use the same random draws, so a difference comes from the change and not from luck.
 
