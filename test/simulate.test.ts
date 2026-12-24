@@ -2,8 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseBrief } from "../src/brief.ts";
-import { fmt } from "../src/dates.ts";
-import { scheduleBackward } from "../src/draft.ts";
+import { fmt, parsePoint } from "../src/dates.ts";
+import { draftPlan } from "../src/draft.ts";
+import { compile } from "../src/compile.ts";
+import { scheduleBackward } from "../src/schedule.ts";
 import { applySteps, factor, parseSim, simulate } from "../src/simulate.ts";
 
 const BRIEF = `brief JOB "Job"
@@ -148,4 +150,28 @@ test("the improved brief replaces and adds steps and keeps the rest", () => {
   assert.deepEqual(diagnostics.filter((d) => d.level === "error"), []);
   assert.deepEqual(brief.options.get("BATCH")!.steps.find((s) => s.path === "BATCH.order")!.needs, ["BATCH.test"]);
   assert.equal(brief.options.get("BEANS")!.steps.length, 6);
+});
+
+const MONDAY = parsePoint("2027-03-01")[0];
+const drafted = (text: string, start = MONDAY) => draftPlan(parseBrief(text).brief, text, "X", start);
+const task = (files: { text: string }[], id: string) => files[1].text.split("\n").find((l) => l.startsWith(`+JOB.${id} `))!;
+
+test("a draft with a start day shows when to start each step and the latest start", () => {
+  const files = drafted(BRIEF);
+  assert.match(task(files, "first"), / 2027-03-01 start_by:2027-03-05 /);
+  assert.match(task(files, "left"), / 2027-03-02..2027-03-03 start_by:2027-03-10 /);
+  assert.match(task(files, "end"), / 2027-03-08 start_by:2027-03-12 /); // three days of waiting after right
+  const { diagnostics } = compile(files);
+  assert.deepEqual(diagnostics.filter((d) => d.level === "error" || d.code === "W106"), []);
+  assert.doesNotMatch(files[1].text, /misses the final date/);
+});
+
+test("a draft that starts too late says so, and an unknown lead time stops it", () => {
+  assert.match(drafted(BRIEF, parsePoint("2027-03-10")[0])[1].text, /Starting on 2027-03-10 misses the final date, .*"X.first"/);
+  assert.throws(() => drafted(BRIEF.replace("lead:3d", "lead:?")), /every lead time.*X\.right/);
+});
+
+test("a same-day step gets the date of the step that needs it", () => {
+  const files = drafted(BRIEF.replace("after:.left,.right", "after:.left,.right,.warm") + "+X.warm ~1h ?B same_day:yes\n");
+  assert.match(task(files, "warm"), / 2027-03-08 /);
 });

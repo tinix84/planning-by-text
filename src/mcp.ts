@@ -209,9 +209,9 @@ Give a title to start, or a proposal ID to refine one. All edits of a call apply
 
   server.registerTool("pbt_draft", {
     title: "Draft a plan from an option",
-    description: "Writes a new plan folder for the option the planner selected, dated backward from the deadline in the brief. It refuses a folder that already has files.",
-    inputSchema: z.strictObject({ brief: file(".brief file"), option: z.string().regex(/^\w+$/).describe("Option name in the brief"), folder: file("New folder for the plan") }), annotations: adds,
-  }, async ({ brief, option, folder }) => run("draft", [path(brief), "--option", option, "-o", ws.name(folder)]));
+    description: "Writes a new plan folder for the option the planner selected. With a start day, each task gets the dates it should happen on and start_by: with its latest start. Without one, tasks get only the latest dates, worked backward from the deadline in the brief. It refuses a folder that already has files.",
+    inputSchema: z.strictObject({ brief: file(".brief file"), option: z.string().regex(/^\w+$/).describe("Option name in the brief"), folder: file("New folder for the plan"), start: z.string().regex(/^\d{4}-\d\d-\d\d$/).optional().describe("Day the work begins, such as the start in the .sim file") }), annotations: adds,
+  }, async ({ brief, option, folder, start }) => run("draft", [path(brief), "--option", option, "-o", ws.name(folder), ...(start ? ["--start", start] : [])]));
 
   server.registerTool("pbt_review", {
     title: "Review a plan against its brief",

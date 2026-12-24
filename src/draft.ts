@@ -1,47 +1,19 @@
 // From a selected option to a draft plan, and the review that ties a plan back to its brief. Pure.
 import { compareBrief, backward, show, type Brief, type Condition, type Step } from "./brief.ts";
 import { compile, type SourceFile } from "./compile.ts";
-import { fmt, isDateLike, isWorkday } from "./dates.ts";
+import { fmt, isDateLike } from "./dates.ts";
 import { parseFile, tokenize, type Diag, type Stmt } from "./parse.ts";
 import type { History } from "./history.ts";
-
-const HOURS_PER_DAY = 8;
-type Slot = { s: number; e: number; open: boolean }; // open: an unknown lead time makes the dates a latest limit only
-
-const back = (day: number, workdays: number): number => {
-  while (workdays > 0) if (isWorkday(--day)) workdays--;
-  return day;
-};
-
-/** Whole working days of a step when its crew works together. `factor` stretches the effort in a simulation. */
-export const workingDays = (step: Step, factor = 1): number =>
-  Math.max(1, Math.ceil((step.effort ?? 0) * factor / (HOURS_PER_DAY * step.crew) - 1e-9));
-
-/** Latest dates that still meet the deadline. Steps last whole working days. */
-export function scheduleBackward(steps: Step[], deadline: number): Map<string, Slot> {
-  const followers = new Map<string, Step[]>(steps.map((s) => [s.path, []]));
-  for (const s of steps) for (const n of s.needs) followers.get(n)!.push(s);
-  const out = new Map<string, Slot>();
-  const place = (step: Step): Slot => {
-    const known = out.get(step.path);
-    if (known) return known;
-    const next = followers.get(step.path)!.map(place);
-    const wait = typeof step.lead === "number" ? step.lead : 0;
-    const e = !next.length ? deadline : step.sameDay ? Math.min(...next.map((n) => n.s)) : back(Math.min(...next.map((n) => n.s)), 1 + wait);
-    const days = workingDays(step);
-    const slot = { s: back(e, days - 1), e, open: step.lead === "?" || next.some((n) => n.open) };
-    out.set(step.path, slot);
-    return slot;
-  };
-  steps.forEach(place);
-  return out;
-}
+import { scheduleBackward, scheduleForward } from "./schedule.ts";
 
 const target = (brief: Brief, c: Condition): string => c.by !== undefined ? `by ${fmt(c.by)}`
   : c.check ? `${c.check.measure} ${c.check.op} ${c.check.target === undefined ? "?" : show(c.check.target, brief.measures.get(c.check.measure)!.unit)}` : "not measured";
 
-/** Plan files for one option. `source` is the text of the brief, whose step lines are carried over. */
-export function draftPlan(brief: Brief, source: string, optionId: string): SourceFile[] {
+/**
+ * Plan files for one option. `source` is the text of the brief, whose step lines are carried over. With a `start` day, tasks
+ * get the dates they should happen on and `start_by:` with the latest start; without one, they get the latest dates.
+ */
+export function draftPlan(brief: Brief, source: string, optionId: string, start?: number): SourceFile[] {
   const judged = compareBrief(brief).judged.find((j) => j.option.id === optionId);
   if (!judged) throw new Error(`unknown option ${optionId}`);
   if (judged.verdict === "infeasible")
@@ -53,6 +25,7 @@ export function draftPlan(brief: Brief, source: string, optionId: string): Sourc
   const deadlines = [...brief.conditions.values()].flatMap((c) => c.by ?? []);
   const deadline = deadlines.length ? Math.min(...deadlines) : undefined;
   const slots = deadline === undefined ? undefined : scheduleBackward(option.steps, deadline);
+  const planned = start === undefined ? undefined : scheduleForward(option.steps, start);
   // The plan's after: starts on a later day, so a same-day predecessor is replaced by what it needs itself.
   const dayBefore = (s: Step): string[] => [...new Set(s.needs.flatMap((n) => byPath.get(n)!.sameDay ? dayBefore(byPath.get(n)!) : [n]))];
 
@@ -61,6 +34,8 @@ export function draftPlan(brief: Brief, source: string, optionId: string): Sourc
   if (deadline === undefined) open.push("No opening or delivery date is agreed, so the tasks have no dates.");
   for (const f of brief.facts.values()) if (f.value === undefined) open.push(`Still unknown: ${f.title}`);
   for (const q of brief.questions) open.push(q.text);
+  const late = planned && slots ? option.steps.filter((s) => planned.get(s.path)!.s > slots.get(s.path)!.s) : [];
+  if (late.length) open.push(`Starting on ${fmt(start!)} misses the final date, even at the estimates. Too late: ${late.map((s) => `"${s.title}"`).join(", ")}.`);
   const waits = option.steps.filter((s) => s.lead === "?");
   for (const s of waits) open.push(`Lead time after "${s.title}" is unknown.${slots ? ` ${fmt(slots.get(s.path)!.e)} is the latest finish with no waiting at all; each working day of lead time moves it one working day earlier.` : ""}`);
   for (const s of option.steps) if (s.effort === undefined) open.push(`Effort of "${s.title}" is not estimated.`);
@@ -73,16 +48,18 @@ export function draftPlan(brief: Brief, source: string, optionId: string): Sourc
     const path = toks[0].slice(1), step = byPath.get(path);
     const kept = toks.slice(1).filter((t) => !/^(after|lead|same_day):/.test(t));
     if (!step) { tasks.push([`+${moved(path)}`, ...kept].join(" ")); continue; } // a group: its links are on the steps below
-    const slot = slots?.get(path);
+    const slot = (planned ?? slots)?.get(path), latest = planned && slots?.get(path);
     const dates = !slot || kept.some(isDateLike) ? [] : [slot.open ? `..${fmt(slot.e)}` : slot.s === slot.e ? fmt(slot.s) : `${fmt(slot.s)}..${fmt(slot.e)}`];
     const needs = dayBefore(step), first = step.needs.filter((n) => byPath.get(n)!.sameDay);
-    tasks.push([`+${moved(path)}`, ...kept, ...dates,
+    tasks.push([`+${moved(path)}`, ...kept, ...dates, ...(latest ? [`start_by:${fmt(latest.s)}`] : []),
       ...(needs.length ? [`after:${needs.map(moved).join(",")}`] : []),
       ...(first.length ? [`first:${first.map(moved).join(",")}`] : []), `from:${path}`].join(" "));
   }
   const header = [
     note(`Draft from brief ${brief.id}, option ${optionId} (${option.title}). Efforts are requirements; nobody is booked.`),
     note(`Outcome: ${brief.outcome}`),
+    ...(planned ? [note(`Dates assume a start on ${fmt(start!)} and the estimates. start_by: is the latest start that can still meet the final date, with no margin left.`)]
+      : slots ? [note("Dates are the latest that can still meet the final date, with no margin left. Start earlier.")] : []),
     note("Mandatory conditions:"),
     ...[...brief.conditions.values()].map((c) => note(`  ${c.id}: ${c.title} (${target(brief, c)})`)),
     note("Figures for this option:"),

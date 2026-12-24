@@ -241,7 +241,7 @@ The planner takes TRUSSES.
 
 ```text
 $ pbt simulate house/house.sim --brief house/improved.brief
-wrote house/improved.brief with WINDOWS, TENDER, NEIGHBOUR, TRUSSES
+wrote house/improved.brief with WINDOWS, TENDER, NEIGHBOUR, TRUSSES. Draft it with: pbt draft house/improved.brief --option MASONRY --start 2027-01-04 -o <folder>
 # Family house: will it be ready in time?
 
 Why: The family lives in its own home before the school year starts
@@ -285,16 +285,47 @@ The uncertain facts that move the promised date most. An answer to the first one
 ## House: draft of the improved route
 
 ```text
-$ pbt draft house/improved.brief --option MASONRY -o house/plan
+$ pbt draft house/improved.brief --option MASONRY -o house/plan --start 2027-01-04
 wrote house/plan/registry.pbt, house/plan/projects/HOUSE.pbt
 
 Lint:
-  - registry.pbt:7  W104 warning +HOUSE ?OWNER: demand exceeds supply in 4 month(s) (2027-04, 2027-06, 2028-03, 2028-07), short 72 h in total
-  - registry.pbt:7  W104 warning +HOUSE ?ARCH: demand exceeds supply in 8 month(s) (2027-04..2027-06, 2027-08..2027-09, 2027-11..2027-12, 2028-07), short 472 h in total
-  - registry.pbt:7  W104 warning +HOUSE ?MASON: demand exceeds supply in 7 month(s) (2027-10..2028-02, 2028-06..2028-07), short 3320 h in total
-  - registry.pbt:7  W104 warning +HOUSE ?FINISH: demand exceeds supply in 3 month(s) (2028-03, 2028-06..2028-07), short 1008 h in total
-  - registry.pbt:7  W104 warning +HOUSE ?SERVICES: demand exceeds supply in 2 month(s) (2028-02..2028-03), short 720 h in total
-  - registry.pbt:7  W104 warning +HOUSE ?CARP: demand exceeds supply in 1 month(s) (2028-02), short 280 h in total
+  - registry.pbt:7  W104 warning +HOUSE ?OWNER: demand exceeds supply in 3 month(s) (2027-01, 2027-03, 2028-04), short 72 h in total
+  - registry.pbt:7  W104 warning +HOUSE ?ARCH: demand exceeds supply in 5 month(s) (2027-01..2027-04, 2028-04), short 472 h in total
+  - registry.pbt:7  W104 warning +HOUSE ?MASON: demand exceeds supply in 5 month(s) (2027-07..2027-11), short 3320 h in total
+  - registry.pbt:7  W104 warning +HOUSE ?FINISH: demand exceeds supply in 4 month(s) (2027-12, 2028-02..2028-04), short 1008 h in total
+  - registry.pbt:7  W104 warning +HOUSE ?SERVICES: demand exceeds supply in 2 month(s) (2027-11..2027-12), short 720 h in total
+  - registry.pbt:7  W104 warning +HOUSE ?CARP: demand exceeds supply in 2 month(s) (2027-10..2027-11), short 280 h in total
+```
+
+```text
+# Draft from brief HOUSE, option MASONRY (Masonry house). Efforts are requirements; nobody is booked.
+# Outcome: The family lives in its own home before the school year starts
+# Dates assume a start on 2027-01-04 and the estimates. start_by: is the latest start that can still meet the final date, with no margin left.
+# Mandatory conditions:
+#   home: Move in before the lease ends (by 2028-07-31)
+#   cap: Stay within the budget (price <= CHF 700,000)
+#   beds: A bedroom for everyone (rooms >= 4)
+# Figures for this option:
+#   Price without land: CHF 660,000, source: Synthetic quote
+#   Bedrooms: 4, source: Synthetic floor plan
+
++HOUSE.live "Move in" ~16h ?OWNER crew:2 checks:home,beds 2028-04-25 start_by:2028-07-31 after:HOUSE.accept from:MASONRY.live
++HOUSE.accept "Final inspection and permission to move in" ~16h ?ARCH 2028-04-07..2028-04-10 start_by:2028-07-13 after:HOUSE.finish,HOUSE.outside from:MASONRY.accept
++HOUSE.outside "Drains, access and terrace" ~320h ?MASON crew:4 2027-11-05..2027-11-18 start_by:2028-06-29 after:HOUSE.roof from:MASONRY.outside
++HOUSE.finish "Floors, paint, kitchen and bathrooms" ~960h ?FINISH crew:4 2028-02-25..2028-04-06 start_by:2028-06-01 after:HOUSE.screed,HOUSE.kitchen from:MASONRY.finish
++HOUSE.kitchen "Choose and order the kitchen" ~24h ?OWNER 2027-03-05..2027-03-09 start_by:2028-03-06 after:HOUSE.design from:MASONRY.kitchen
++HOUSE.screed "Pour the 50 mm floor screed and let it dry" ~48h ?FINISH crew:3 2027-12-24..2027-12-27 start_by:2028-03-30 after:HOUSE.services from:MASONRY.screed
++HOUSE.services "Pipes, wiring and heating" ~720h ?SERVICES crew:3 2027-11-12..2027-12-23 start_by:2028-02-17 after:HOUSE.closed from:MASONRY.services
++HOUSE.closed "Fit the windows and close the shell" ~120h ?CARP crew:3 2027-11-05..2027-11-11 start_by:2028-02-10 after:HOUSE.roof,HOUSE.windows from:MASONRY.closed
++HOUSE.windows "Order the windows from the drawings" ~16h ?ARCH 2027-04-23..2027-04-26 start_by:2027-11-30 after:HOUSE.tender from:MASONRY.windows
++HOUSE.roof "Put up the prefabricated roof" ~160h ?CARP crew:4 2027-10-29..2027-11-04 start_by:2028-02-03 after:HOUSE.walls from:MASONRY.roof
++HOUSE.walls "Build walls and ceilings" ~2400h ?MASON crew:5 2027-08-06..2027-10-28 start_by:2027-11-11 after:HOUSE.base from:MASONRY.walls
++HOUSE.base "Excavate and pour the foundation" ~600h ?MASON crew:5 2027-07-02..2027-07-22 start_by:2027-10-07 after:HOUSE.permit,HOUSE.tender from:MASONRY.base
++HOUSE.tender "Get quotes and sign the contractors, subject to the permit" ~80h ?ARCH checks:cap 2027-03-12..2027-03-25 start_by:2027-08-26 after:HOUSE.design from:MASONRY.tender
++HOUSE.permit "Apply for the building permit" ~40h ?ARCH 2027-03-05..2027-03-11 start_by:2027-06-10 after:HOUSE.neighbours from:MASONRY.permit
++HOUSE.design "Design the house" ~320h ?ARCH 2027-01-07..2027-03-03 start_by:2027-04-14 after:HOUSE.why from:MASONRY.design
++HOUSE.why "Agree what the family needs from the house" ~24h ?OWNER 2027-01-04..2027-01-06 start_by:2027-04-09 from:MASONRY.why
++HOUSE.neighbours "Show the neighbours the drawings and settle their concerns" ~8h ?OWNER 2027-03-04 start_by:2027-06-09 after:HOUSE.design from:MASONRY.neighbours
 ```
 
 ```text
@@ -307,12 +338,12 @@ Mandatory conditions:
   - COVERED: A bedroom for everyone. planned, not demonstrated yet (+HOUSE.live)
 
 Lint:
-  - registry.pbt:7  W104 warning +HOUSE ?OWNER: demand exceeds supply in 4 month(s) (2027-04, 2027-06, 2028-03, 2028-07), short 72 h in total
-  - registry.pbt:7  W104 warning +HOUSE ?ARCH: demand exceeds supply in 8 month(s) (2027-04..2027-06, 2027-08..2027-09, 2027-11..2027-12, 2028-07), short 472 h in total
-  - registry.pbt:7  W104 warning +HOUSE ?MASON: demand exceeds supply in 7 month(s) (2027-10..2028-02, 2028-06..2028-07), short 3320 h in total
-  - registry.pbt:7  W104 warning +HOUSE ?FINISH: demand exceeds supply in 3 month(s) (2028-03, 2028-06..2028-07), short 1008 h in total
-  - registry.pbt:7  W104 warning +HOUSE ?SERVICES: demand exceeds supply in 2 month(s) (2028-02..2028-03), short 720 h in total
-  - registry.pbt:7  W104 warning +HOUSE ?CARP: demand exceeds supply in 1 month(s) (2028-02), short 280 h in total
+  - registry.pbt:7  W104 warning +HOUSE ?OWNER: demand exceeds supply in 3 month(s) (2027-01, 2027-03, 2028-04), short 72 h in total
+  - registry.pbt:7  W104 warning +HOUSE ?ARCH: demand exceeds supply in 5 month(s) (2027-01..2027-04, 2028-04), short 472 h in total
+  - registry.pbt:7  W104 warning +HOUSE ?MASON: demand exceeds supply in 5 month(s) (2027-07..2027-11), short 3320 h in total
+  - registry.pbt:7  W104 warning +HOUSE ?FINISH: demand exceeds supply in 4 month(s) (2027-12, 2028-02..2028-04), short 1008 h in total
+  - registry.pbt:7  W104 warning +HOUSE ?SERVICES: demand exceeds supply in 2 month(s) (2027-11..2027-12), short 720 h in total
+  - registry.pbt:7  W104 warning +HOUSE ?CARP: demand exceeds supply in 2 month(s) (2027-10..2027-11), short 280 h in total
 ```
 
 ## Coffee: baseline

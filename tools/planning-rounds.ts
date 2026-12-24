@@ -1,7 +1,7 @@
 // Improves the house and coffee examples in rounds, in a temporary folder, and records every command with its output.
 // usage: node tools/planning-rounds.ts [-o docs/runs/planning-rounds.md]
 import { spawnSync } from "node:child_process";
-import { appendFileSync, cpSync, mkdtempSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -35,7 +35,8 @@ house.forEach(([lever, reason, expect], i) => {
   pbt(expect, "simulate", "house/house.sim", ...(i === house.length - 1 ? ["--brief", "house/improved.brief"] : []));
 });
 say("## House: draft of the improved route");
-pbt(/wrote/, "draft", "house/improved.brief", "--option", "MASONRY", "-o", "house/plan");
+pbt(/wrote/, "draft", "house/improved.brief", "--option", "MASONRY", "-o", "house/plan", "--start", "2027-01-04");
+say(`\`\`\`text\n${readFileSync(join(dir, "house/plan/projects/HOUSE.pbt"), "utf8").trimEnd()}\n\`\`\``);
 pbt(/every task and mandatory condition is traced/, "review", "house/plan", "--brief", "house/improved.brief");
 
 say("## Coffee: baseline");

@@ -5,9 +5,9 @@
 // difference between two variants comes from the change and not from luck.
 import { parseBrief, readTexts, type Brief, type Step } from "./brief.ts";
 import type { Block } from "./brief-view.ts";
-import { workingDays } from "./draft.ts";
 import { fmt, isWorkday, parsePoint } from "./dates.ts";
 import { PATH, tokenize, type Diag, type Loc } from "./parse.ts";
+import { network, schedule, stepDays, type Network, type Work } from "./schedule.ts";
 
 export type Spread = { path: string; low: number; high: number; title: string; at: Loc };
 export type Risk = { id: string; path: string; chance: number; days: number; title: string; at: Loc };
@@ -133,56 +133,6 @@ export function factor(u: number, low: number, high: number): number {
   if (high === low) return 1;
   const peak = (1 - low) / (high - low);
   return u < peak ? low + Math.sqrt(u * (high - low) * (1 - low)) : high - Math.sqrt((1 - u) * (high - low) * (high - 1));
-}
-
-/** A step on the day of the step that needs it takes no day of its own. */
-const stepDays = (step: Step, factor = 1): number => step.sameDay ? 0 : workingDays(step, factor);
-
-type Work = { days: number; wait: number };
-type Network = { steps: Step[]; needs: number[][]; roles: string[][]; order: number[] };
-
-function network(steps: Step[]): Network {
-  const index = new Map(steps.map((s, i) => [s.path, i])), needs = steps.map((s) => s.needs.map((n) => index.get(n)!));
-  // Days and number of steps from here to the outcome. The longest chain goes first, and a step always goes after its needs.
-  const chain: { days: number; steps: number }[] = [];
-  const longest = (i: number): { days: number; steps: number } => {
-    if (chain[i]) return chain[i];
-    const next = needs.flatMap((n, j) => n.includes(i) ? [longest(j)] : []);
-    return chain[i] = {
-      days: stepDays(steps[i]) + (steps[i].lead as number ?? 0) + Math.max(0, ...next.map((x) => x.days)),
-      steps: 1 + Math.max(0, ...next.map((x) => x.steps)),
-    };
-  };
-  steps.forEach((_, i) => longest(i));
-  const order = steps.map((_, i) => i).sort((i, j) => chain[j].days - chain[i].days || chain[j].steps - chain[i].steps);
-  return { steps, needs, roles: steps.map((s) => [...new Set(s.roles.map((r) => r.role))]), order };
-}
-
-/**
- * Forward schedule in working days from the start. Each role is one team, so two of its steps never overlap. Waiting
- * time does not keep the team busy. The step with the longest chain behind it is placed first; the others use the gaps,
- * so that a team never starts a long unimportant step just before an important one is ready. `cause` is the step that a
- * step had to wait for.
- */
-export function schedule(net: Network, work: Work[]): { end: number; last: number; cause: number[] } {
-  const ready: number[] = [], cause: number[] = [], busy = new Map<string, { from: number; to: number; by: number }[]>();
-  let end = 0, last = -1;
-  for (const i of net.order) {
-    let from = 0, why = -1;
-    for (const p of net.needs[i]) if (why < 0 || ready[p] > from) { from = ready[p]; why = p; }
-    const { days, wait } = work[i];
-    for (let moved = days > 0; moved;) {
-      moved = false;
-      for (const r of net.roles[i]) for (const b of busy.get(r) ?? [])
-        if (from < b.to && b.from < from + days) { from = b.to; why = b.by; moved = true; }
-    }
-    const done = from + days;
-    ready[i] = done + wait;
-    cause[i] = why;
-    if (days > 0) for (const r of net.roles[i]) { const list = busy.get(r); if (list) list.push({ from, to: done, by: i }); else busy.set(r, [{ from, to: done, by: i }]); }
-    if (done > end || last < 0) { end = done; last = i; }
-  }
-  return { end, last, cause };
 }
 
 type Forced = { spread?: string; risk?: string; bad: boolean };

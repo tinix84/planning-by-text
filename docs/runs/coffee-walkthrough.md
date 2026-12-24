@@ -224,6 +224,7 @@ Lint:
 ```text
 # Draft from brief KIOSK, option BATCH (Batch brewer). Efforts are requirements; nobody is booked.
 # Outcome: From 1 September, one operator serves fresh coffee through the morning rush
+# Dates are the latest that can still meet the final date, with no margin left. Start earlier.
 # Mandatory conditions:
 #   opening: Open the kiosk (by 2027-09-01)
 #   cap: Equipment within the cap (price <= CHF 1,000)
@@ -310,9 +311,9 @@ Affected tasks, in order:
   - +KIOSK.open: blocked: no dates left between its predecessors and its own limit
 
 New problems:
-  - projects/KIOSK.pbt:19  W106 warning +KIOSK.open cannot follow +KIOSK.trial with an empty window
-  - projects/KIOSK.pbt:20  W106 warning +KIOSK.trial has no dates within its parent and predecessor constraints
-  - projects/KIOSK.pbt:21  W106 warning +KIOSK.brew has no dates within its parent and predecessor constraints
+  - projects/KIOSK.pbt:20  W106 warning +KIOSK.open cannot follow +KIOSK.trial with an empty window
+  - projects/KIOSK.pbt:21  W106 warning +KIOSK.trial has no dates within its parent and predecessor constraints
+  - projects/KIOSK.pbt:22  W106 warning +KIOSK.brew has no dates within its parent and predecessor constraints
   - registry.pbt:3  W104 warning +KIOSK ?OPS: demand exceeds supply in 1 month(s) (2027-09), short 6 h in total
 
 No longer reported (blocked tasks can hide problems):
@@ -340,9 +341,9 @@ Affected tasks, in order:
   - +KIOSK.open: blocked: no dates left between its predecessors and its own limit
 
 New problems:
-  - projects/KIOSK.pbt:19  W106 warning +KIOSK.open cannot follow +KIOSK.trial with an empty window
-  - projects/KIOSK.pbt:20  W106 warning +KIOSK.trial has no dates within its parent and predecessor constraints
-  - projects/KIOSK.pbt:21  W106 warning +KIOSK.brew has no dates within its parent and predecessor constraints
+  - projects/KIOSK.pbt:20  W106 warning +KIOSK.open cannot follow +KIOSK.trial with an empty window
+  - projects/KIOSK.pbt:21  W106 warning +KIOSK.trial has no dates within its parent and predecessor constraints
+  - projects/KIOSK.pbt:22  W106 warning +KIOSK.brew has no dates within its parent and predecessor constraints
   - registry.pbt:3  W104 warning +KIOSK ?OPS: demand exceeds supply in 1 month(s) (2027-09), short 6 h in total
 
 No longer reported (blocked tasks can hide problems):
@@ -353,9 +354,9 @@ Accepted into plan. The new problems above are now recorded in the plan and stil
 
 ```text
 $ pbt lint plan
-projects/KIOSK.pbt:19  W106 warning +KIOSK.open cannot follow +KIOSK.trial with an empty window
-projects/KIOSK.pbt:20  W106 warning +KIOSK.trial has no dates within its parent and predecessor constraints
-projects/KIOSK.pbt:21  W106 warning +KIOSK.brew has no dates within its parent and predecessor constraints
+projects/KIOSK.pbt:20  W106 warning +KIOSK.open cannot follow +KIOSK.trial with an empty window
+projects/KIOSK.pbt:21  W106 warning +KIOSK.trial has no dates within its parent and predecessor constraints
+projects/KIOSK.pbt:22  W106 warning +KIOSK.brew has no dates within its parent and predecessor constraints
 registry.pbt:3  W104 warning +KIOSK ?OPS: demand exceeds supply in 1 month(s) (2027-09), short 6 h in total
 registry.pbt:3  W104 warning +KIOSK ?BUY: demand exceeds supply in 1 month(s) (2027-08), short 1 h in total
 
@@ -374,9 +375,9 @@ Mandatory conditions:
   - COVERED: Run the rush with one operator. planned, not demonstrated yet (+KIOSK.trial)
 
 Lint:
-  - projects/KIOSK.pbt:19  W106 warning +KIOSK.open cannot follow +KIOSK.trial with an empty window
-  - projects/KIOSK.pbt:20  W106 warning +KIOSK.trial has no dates within its parent and predecessor constraints
-  - projects/KIOSK.pbt:21  W106 warning +KIOSK.brew has no dates within its parent and predecessor constraints
+  - projects/KIOSK.pbt:20  W106 warning +KIOSK.open cannot follow +KIOSK.trial with an empty window
+  - projects/KIOSK.pbt:21  W106 warning +KIOSK.trial has no dates within its parent and predecessor constraints
+  - projects/KIOSK.pbt:22  W106 warning +KIOSK.brew has no dates within its parent and predecessor constraints
   - registry.pbt:3  W104 warning +KIOSK ?OPS: demand exceeds supply in 1 month(s) (2027-09), short 6 h in total
   - registry.pbt:3  W104 warning +KIOSK ?BUY: demand exceeds supply in 1 month(s) (2027-08), short 1 h in total
 ```
@@ -425,9 +426,9 @@ Mandatory conditions:
   - COVERED: Run the rush with one operator. planned, not demonstrated yet (+KIOSK.trial)
 
 Lint:
-  - projects/KIOSK.pbt:19  W106 warning +KIOSK.open cannot follow +KIOSK.trial with an empty window
-  - projects/KIOSK.pbt:20  W106 warning +KIOSK.trial has no dates within its parent and predecessor constraints
-  - projects/KIOSK.pbt:21  W106 warning +KIOSK.brew has no dates within its parent and predecessor constraints
+  - projects/KIOSK.pbt:20  W106 warning +KIOSK.open cannot follow +KIOSK.trial with an empty window
+  - projects/KIOSK.pbt:21  W106 warning +KIOSK.trial has no dates within its parent and predecessor constraints
+  - projects/KIOSK.pbt:22  W106 warning +KIOSK.brew has no dates within its parent and predecessor constraints
   - registry.pbt:3  W104 warning +KIOSK ?OPS: demand exceeds supply in 1 month(s) (2027-09), short 6 h in total
   - registry.pbt:3  W104 warning +KIOSK ?BUY: demand exceeds supply in 1 month(s) (2027-08), short 1 h in total
 ```

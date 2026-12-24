@@ -4,7 +4,7 @@ import { compareBrief, parseBrief, type Brief } from "./brief.ts";
 import { comparisonBlocks, toHtml, toMarkdown } from "./brief-view.ts";
 import { judgePilot, readPilot, replay } from "./benchmark.ts";
 import { compile, type SourceFile } from "./compile.ts";
-import { fmt } from "./dates.ts";
+import { fmt, parsePoint } from "./dates.ts";
 import { diffPlans, type PlanDiff } from "./diff.ts";
 import { draftPlan, reviewPlan } from "./draft.ts";
 import { estimateBrief, kickoffEvidence, mergeEntries, parseHistory, positive, readCsv, readEntries, variances, writeEntries, type History } from "./history.ts";
@@ -16,7 +16,7 @@ export const ASSISTANT_USAGE = `planning assistant:
   pbt compare  <file.brief> [--set name=number ...] [-o a.html]   compare the options in a brief
   pbt estimate <file.brief> [--history dir]                       ground route efforts in past work
   pbt simulate <file.sim> [--take ID ...] [-o s.html] [--brief new.brief]  chance to be on time, and what helps most
-  pbt draft    <file.brief> --option ID -o dir                    write a draft plan for one option
+  pbt draft    <file.brief> --option ID -o dir [--start YYYY-MM-DD]  write a draft plan; with a start day, show when to start each step
   pbt review   <dir> --brief file.brief [--history dir]           trace tasks and mandatory conditions
   pbt diff     <dir> <proposed-dir> [--accept]                    show, or accept, a proposed revision
   pbt slots    <file.slots>                                       hour-level check of people and equipment
@@ -113,17 +113,17 @@ const COMMANDS: Record<string, Command> = {
     if (brief) {
       if (io.exists(brief)) throw new Error(`${brief} exists; choose a new file so that no brief is overwritten`);
       io.write(brief, applySteps(text, sim, result!.taken));
-      io.print(`wrote ${brief} with ${result!.taken.map((l) => l.id).join(", ") || "no lever"}`);
+      io.print(`wrote ${brief} with ${result!.taken.map((l) => l.id).join(", ") || "no lever"}. Draft it with: pbt draft ${brief} --option ${sim.option} --start ${fmt(sim.start)} -o <folder>`);
     }
     if (out) { io.write(out, toHtml(blocks, result!.brief.title)); io.print(`wrote ${out}`); } else io.print(toMarkdown(blocks));
     return 0;
   },
 
   draft(argv, io) {
-    const { pos: [file], opt } = parseArgs(argv, 1, { "--option": "value", "-o": "value" });
-    const option = opt.get("--option")?.[0], out = opt.get("-o")?.[0];
+    const { pos: [file], opt } = parseArgs(argv, 1, { "--option": "value", "-o": "value", "--start": "value" });
+    const option = opt.get("--option")?.[0], out = opt.get("-o")?.[0], start = opt.get("--start")?.[0];
     if (!option || !out) throw new UsageError("draft needs --option ID and -o folder");
-    const { brief, text } = readBrief(io, file), files = draftPlan(brief, text, option);
+    const { brief, text } = readBrief(io, file), files = draftPlan(brief, text, option, start === undefined ? undefined : parsePoint(start)[0]);
     if (io.exists(out) && io.list(out).length) throw new Error(`${out} is not empty; choose a new folder so that no plan is overwritten`);
     for (const f of files) { const p = join(out, f.path); io.write(p, f.text); }
     const { diagnostics } = compile(io.readPlan(out));
